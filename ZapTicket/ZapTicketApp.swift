@@ -1,3 +1,4 @@
+//
 //  ZapTicketApp.swift
 //
 //  Created on 2025-06-25.
@@ -16,6 +17,8 @@ extension Notification.Name {
     static let toggleZapTicketWindow = Notification.Name("com.zapticket.toggleZapTicketWindow")
     // ADDED: Notification to tell the view to clear its state and focus.
     static let clearAndFocusInput = Notification.Name("com.zapticket.clearAndFocusInput")
+    // ADDED: Notification to tell AppDelegate to re-register the hotkey.
+    static let hotkeyDidChange = Notification.Name("com.zapticket.hotkeyDidChange")
 }
 
 // MARK: - Core Application
@@ -40,7 +43,6 @@ struct ZapTicketApp: App {
                     // This is a more robust way to communicate within the app.
                     NotificationCenter.default.post(name: .toggleZapTicketWindow, object: nil)
                 }
-                .keyboardShortcut(" ", modifiers: [.command, .shift])
             }
         }
     }
@@ -50,8 +52,15 @@ struct ZapTicketApp: App {
 class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKeyRef: EventHotKeyRef?
     
+    // ADDED: Reference to the event handler itself, so it can be removed.
+    private var eventHandlerRef: EventHandlerRef?
+    
     // This window will hold our main UI.
     var zapTicketWindow: NSWindow?
+
+    // ADDED: Stored hotkey properties using AppStorage
+    @AppStorage("hotkeyCarbonKeyCode") private var hotkeyCarbonKeyCode: Int = Int(kVK_Space)
+    @AppStorage("hotkeyCarbonModifiers") private var hotkeyCarbonModifiers: Int = Int(cmdKey | shiftKey)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Create the window but keep it hidden initially.
@@ -65,6 +74,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // Add an observer to listen for the menu item's notification.
         NotificationCenter.default.addObserver(self, selector: #selector(toggleZapTicketWindow), name: .toggleZapTicketWindow, object: nil)
+        
+        // ADDED: Observer for hotkey changes from SettingsView
+        NotificationCenter.default.addObserver(self, selector: #selector(handleHotkeyDidChange), name: .hotkeyDidChange, object: nil)
     }
     
     private func setupZapTicketWindow() {
@@ -95,6 +107,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     private func registerHotkey() {
+        // Unregister any existing hotkey first before registering a new one
+        if let existingHotKeyRef = self.hotKeyRef {
+            UnregisterEventHotKey(existingHotKeyRef)
+            self.hotKeyRef = nil
+        }
+        
+        
+        // ADDED: Remove existing event handler before installing a new one
+        if let existingEventHandlerRef = self.eventHandlerRef {
+            RemoveEventHandler(existingEventHandlerRef)
+            self.eventHandlerRef = nil
+        }
+
         var hotKeyID = EventHotKeyID()
         hotKeyID.signature = FourCharCode("zapt".utf16.reduce(0, {$0 << 8 + UInt32($1)})) // Unique signature
         hotKeyID.id = 1 // Unique ID for this hotkey
@@ -115,8 +140,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return noErr
         }, 1, &eventType, Unmanaged.passUnretained(self).toOpaque(), nil)
 
-        // Register the hotkey (Cmd+Shift+Space)
-        RegisterEventHotKey(UInt32(kVK_Space), UInt32(cmdKey | shiftKey), hotKeyID, GetApplicationEventTarget(), 0, &hotKeyRef)
+        // Register the hotkey using the stored values from AppStorage
+        RegisterEventHotKey(UInt32(hotkeyCarbonKeyCode), UInt32(hotkeyCarbonModifiers), hotKeyID, GetApplicationEventTarget(), 0, &hotKeyRef)
+        print("Registered hotkey: KeyCode=\(hotkeyCarbonKeyCode), Modifiers=\(hotkeyCarbonModifiers)")
     }
     
     @objc func toggleZapTicketWindow() {
@@ -151,10 +177,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
     
+    // ADDED: Handle hotkey change notification to re-register the hotkey
+    @objc private func handleHotkeyDidChange() {
+        registerHotkey() // Re-register with the new hotkey from AppStorage
+    }
+    
     func applicationWillTerminate(_ aNotification: Notification) {
         // Unregister the hotkey when the app is about to close.
         if let hotKeyRef = self.hotKeyRef {
             UnregisterEventHotKey(hotKeyRef)
+        }
+        
+        // ADDED: Remove the event handler on termination
+        if let existingEventHandlerRef = self.eventHandlerRef {
+            RemoveEventHandler(existingEventHandlerRef)
         }
     }
     
@@ -180,6 +216,13 @@ struct SettingsView: View {
     @AppStorage("jiraEmail") private var jiraEmail: String = ""
     @AppStorage("jiraApiToken") private var jiraApiToken: String = ""
     @AppStorage("jiraDomain") private var jiraDomain: String = "accedobroadband.jira.com"
+    
+    // ADDED: Hotkey storage properties
+    @AppStorage("hotkeyCarbonKeyCode") private var hotkeyCarbonKeyCode: Int = Int(kVK_Space)
+    @AppStorage("hotkeyCarbonModifiers") private var hotkeyCarbonModifiers: Int = Int(cmdKey | shiftKey)
+
+    @State private var isRecordingHotkey: Bool = false
+    @State private var currentHotkeyString: String = "Cmd + Shift + Space" // Initial display
 
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
@@ -200,10 +243,68 @@ struct SettingsView: View {
             .textFieldStyle(RoundedBorderTextFieldStyle())
             
             Divider()
+            
+            // ADDED: Hotkey Section
+            VStack(alignment: .leading) {
+                Text("Global Hotkey").fontWeight(.semibold)
+                HStack {
+                    Text("Current:")
+                    // Display the current hotkey combination
+                    Text(currentHotkeyString)
+                        .font(.headline)
+                        .padding(.vertical, 4)
+                        .padding(.horizontal, 8)
+                        .background(Material.ultraThin)
+                        .cornerRadius(5)
+                    
+                    Spacer()
+                    
+                    Button(action: {
+                        isRecordingHotkey.toggle()
+                        if isRecordingHotkey {
+                            // Clear display when starting recording to indicate user input is expected
+                            currentHotkeyString = "Press desired hotkey..."
+                        }
+                    }) {
+                        Text(isRecordingHotkey ? "Stop Recording" : "Change")
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                
+                // Overlay for capturing hotkey input when recording is active
+                if isRecordingHotkey {
+                    HotkeyRecorderView(
+                        isRecording: $isRecordingHotkey,
+                        onHotkeyRecorded: { keyCode, modifiers in
+                            // Update AppStorage with the new hotkey
+                            self.hotkeyCarbonKeyCode = Int(keyCode)
+                            self.hotkeyCarbonModifiers = Int(modifiers)
+                            // Update the display string
+                            self.currentHotkeyString = hotkeyString(keyCode: keyCode, modifiers: modifiers)
+                            // Notify AppDelegate to re-register the hotkey
+                            NotificationCenter.default.post(name: .hotkeyDidChange, object: nil)
+                        }
+                    )
+                    // Make it cover the entire settings view to capture all key presses
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black.opacity(0.3).ignoresSafeArea()) // Dim background
+                    .onAppear {
+                        // Initialize with current stored value when the recorder appears
+                        self.currentHotkeyString = hotkeyString(
+                            keyCode: UInt32(hotkeyCarbonKeyCode),
+                            modifiers: UInt32(hotkeyCarbonModifiers)
+                        )
+                    }
+                }
+            }
+            .padding(.bottom, 10) // Add some spacing below the hotkey section
+
+            Divider()
 
             VStack(alignment: .leading) {
                 Text("How to Use").fontWeight(.semibold)
-                Text("1. Press **Cmd+Shift+Space** to open.")
+                // Update instructions to show the dynamic hotkey
+                Text("1. Press **\(currentHotkeyString)** to open.")
                 Text("2. Format: `PROJECT-KEY Bug My Summary`\n   (description after a colon is optional).")
                 Text("3. Press **Tab** or **Space** to autocomplete.")
                 Text("4. Press **Enter** to create the ticket.")
@@ -218,8 +319,145 @@ struct SettingsView: View {
         }
         .padding()
         .frame(width: 400)
+        .onAppear {
+            // Ensure the hotkey string is correctly displayed on initial appearance
+            self.currentHotkeyString = hotkeyString(
+                keyCode: UInt32(hotkeyCarbonKeyCode),
+                modifiers: UInt32(hotkeyCarbonModifiers)
+            )
+        }
+    }
+    
+    private func hotkeyString(keyCode: UInt32, modifiers: UInt32) -> String {
+        var components: [String] = []
+
+        if (modifiers & UInt32(cmdKey)) != 0 { components.append("Cmd") }
+        if (modifiers & UInt32(shiftKey)) != 0 { components.append("Shift") }
+        if (modifiers & UInt32(optionKey)) != 0 { components.append("Option") }
+        if (modifiers & UInt32(controlKey)) != 0 { components.append("Control") }
+        
+        var keyString: String?
+
+        if let inputSource = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+           let layoutData = TISGetInputSourceProperty(inputSource, kTISPropertyUnicodeKeyLayoutData) {
+            
+            let data = unsafeBitCast(layoutData, to: CFData.self)
+            let layout = unsafeBitCast(CFDataGetBytePtr(data), to: UnsafePointer<UCKeyboardLayout>.self)
+
+            var deadKeyState: UInt32 = 0
+            var chars: [UniChar] = [0]
+            var actualLength: Int = 0
+
+            let result = UCKeyTranslate(
+                layout,
+                UInt16(keyCode),
+                UInt16(kUCKeyActionDisplay),
+                0, // No modifier
+                UInt32(LMGetKbdType()),
+                OptionBits(kUCKeyTranslateNoDeadKeysBit),
+                &deadKeyState,
+                chars.count,
+                &actualLength,
+                &chars
+            )
+
+            if result == noErr {
+                keyString = String(utf16CodeUnits: chars, count: actualLength).uppercased()
+            }
+        }
+
+        // MODIFIED: Explicitly handle kVK_Space to show "Space"
+        if keyCode == UInt32(kVK_Space) {
+            components.append("Space")
+        } else if let key = keyString, !key.isEmpty {
+            components.append(key)
+        } else {
+            // Fallback for special keys
+            switch keyCode {
+            case UInt32(kVK_Space): components.append("Space")
+            case UInt32(kVK_Return): components.append("Return")
+            case UInt32(kVK_Delete): components.append("Delete")
+            case UInt32(kVK_Escape): components.append("Escape")
+            case UInt32(kVK_Tab): components.append("Tab")
+            case UInt32(kVK_UpArrow): components.append("Up Arrow")
+            case UInt32(kVK_DownArrow): components.append("Down Arrow")
+            case UInt32(kVK_LeftArrow): components.append("Left Arrow")
+            case UInt32(kVK_RightArrow): components.append("Right Arrow")
+            default: components.append("Key \(keyCode)")
+            }
+        }
+
+        return components.joined(separator: " + ")
     }
 }
+
+// MARK: - Hotkey Recorder View
+// This SwiftUI View is responsible for capturing the user's key presses
+// when they are setting a new hotkey.
+struct HotkeyRecorderView: NSViewRepresentable {
+    @Binding var isRecording: Bool // Controls the visibility and active state of the recorder
+    var onHotkeyRecorded: (UInt32, UInt32) -> Void // Callback for when a hotkey is captured
+
+    func makeNSView(context: Context) -> NSHotkeyMonitorView {
+        let view = NSHotkeyMonitorView()
+        view.onEvent = { event in
+            // Only process key down events
+            if event.type == .keyDown {
+                // Ignore standalone modifier key presses (e.g., just pressing Shift)
+                // Key codes 55-60 typically correspond to modifier keys
+                if event.keyCode >= 55 && event.keyCode <= 60 { return }
+                
+                // Convert NSEvent.ModifierFlags to Carbon modifier flags
+                let carbonModifiers = getCarbonModifiers(from: event.modifierFlags)
+                
+                // Call the callback with the captured key code and modifiers
+                onHotkeyRecorded(UInt32(event.keyCode), carbonModifiers)
+                isRecording = false // Stop recording after a valid hotkey is pressed
+            }
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSHotkeyMonitorView, context: Context) {
+        // No updates needed after initial setup for this view
+    }
+
+    // Helper function to convert NSEvent.ModifierFlags to Carbon modifiers
+    private func getCarbonModifiers(from flags: NSEvent.ModifierFlags) -> UInt32 {
+        var carbonFlags: UInt32 = 0
+        if flags.contains(.command) { carbonFlags |= UInt32(cmdKey) }
+        if flags.contains(.shift)   { carbonFlags |= UInt32(shiftKey) }
+        if flags.contains(.option)  { carbonFlags |= UInt32(optionKey) }
+        if flags.contains(.control) { carbonFlags |= UInt32(controlKey) }
+        return carbonFlags
+    }
+}
+
+// A custom NSView to capture global key events specifically for hotkey recording.
+// It ensures that key presses are intercepted before other UI elements consume them.
+class NSHotkeyMonitorView: NSView {
+    var onEvent: ((NSEvent) -> Void)? // Closure to be called when a key event occurs
+    
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil {
+            // Make this view the first responder to ensure it captures key events
+            window?.makeFirstResponder(self)
+        }
+    }
+
+    // Override keyDown to capture events
+    override func keyDown(with event: NSEvent) {
+        onEvent?(event) // Pass the event to the onEvent closure
+        // DO NOT call super.keyDown(with: event) here.
+        // Calling super would allow the event to propagate further, potentially
+        // causing unintended input (e.g., typing into a text field behind the overlay).
+    }
+    
+    // This property must return true for the view to accept first responder status
+    override var acceptsFirstResponder: Bool { true }
+}
+
 
 // MARK: - ZapTicket View
 struct ZapTicketView: View {
