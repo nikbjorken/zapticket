@@ -19,6 +19,9 @@ extension Notification.Name {
     static let clearAndFocusInput = Notification.Name("com.zapticket.clearAndFocusInput")
     // ADDED: Notification to tell AppDelegate to re-register the hotkey.
     static let hotkeyDidChange = Notification.Name("com.zapticket.hotkeyDidChange")
+    // NEW: Notification to signal that Jira credentials have changed.
+    static let jiraCredentialsDidChange = Notification.Name("com.zapticket.jiraCredentialsDidChange")
+     
 }
 
 // MARK: - Core Application
@@ -211,10 +214,9 @@ class FocusableWindow: NSWindow {
 
 // MARK: - Settings View (for Menu Bar)
 struct SettingsView: View {
-    // @AppStorage is a simple way to persist data.
-    // For production, using the macOS Keychain is STRONGLY recommended for API tokens.
-    @AppStorage("jiraEmail") private var jiraEmail: String = ""
-    @AppStorage("jiraApiToken") private var jiraApiToken: String = ""
+    // MODIFIED: Jira email and API token now stored in Keychain.
+    @State private var jiraEmail: String = ""
+    @State private var jiraApiToken: String = ""
     @AppStorage("jiraDomain") private var jiraDomain: String = "accedobroadband.jira.com"
     
     // ADDED: Hotkey storage properties
@@ -237,8 +239,16 @@ struct SettingsView: View {
             VStack {
                 TextField("Jira Domain (e.g., your-company.jira.com)", text: $jiraDomain)
                 TextField("Atlassian Account Email", text: $jiraEmail)
+                    .onChange(of: jiraEmail) { _, newValue in
+                        KeychainService.shared.save(key: "jiraEmail", value: newValue)
+                        NotificationCenter.default.post(name: .jiraCredentialsDidChange, object: nil)
+                    }
                 // Use a SecureField for the API token so it's not visible.
                 SecureField("Jira API Token", text: $jiraApiToken)
+                    .onChange(of: jiraApiToken) { _, newValue in
+                        KeychainService.shared.save(key: "jiraApiToken", value: newValue)
+                        NotificationCenter.default.post(name: .jiraCredentialsDidChange, object: nil)
+                }
             }
             .textFieldStyle(RoundedBorderTextFieldStyle())
             
@@ -325,6 +335,10 @@ struct SettingsView: View {
                 keyCode: UInt32(hotkeyCarbonKeyCode),
                 modifiers: UInt32(hotkeyCarbonModifiers)
             )
+            
+            // NEW: Load Jira credentials from Keychain
+           self.jiraEmail = KeychainService.shared.load(key: "jiraEmail") ?? ""
+           self.jiraApiToken = KeychainService.shared.load(key: "jiraApiToken") ?? ""
         }
     }
     
@@ -486,9 +500,10 @@ struct ZapTicketView: View {
     @State private var highlightedIndex: Int = 0
 
 
-    @AppStorage("jiraEmail") private var jiraEmail: String = ""
-    @AppStorage("jiraApiToken") private var jiraApiToken: String = ""
-    @AppStorage("jiraDomain") private var jiraDomain: String = "accedobroadband.jira.com"
+    // MODIFIED: Jira email and API token now loaded from Keychain
+    @State private var jiraEmail: String = ""
+    @State private var jiraApiToken: String = ""
+    @AppStorage("jiraDomain") private var jiraDomain: String = ""
 
     @Environment(\.colorScheme) var colorScheme
     
@@ -518,10 +533,21 @@ struct ZapTicketView: View {
             self.resetInput()
             self.isInputFocused = true
         }
+        // NEW: Observe changes to Jira credentials from SettingsView
+        .onReceive(NotificationCenter.default.publisher(for: .jiraCredentialsDidChange)) { _ in
+            // Reload credentials from Keychain immediately when notified of a change
+            self.jiraEmail = KeychainService.shared.load(key: "jiraEmail") ?? ""
+            self.jiraApiToken = KeychainService.shared.load(key: "jiraApiToken") ?? ""
+        }
         .onAppear {
             isInputFocused = true
             // Load projects from cache immediately, then refresh in the background.
             self.projects = JiraAPIService.loadProjectsFromCache()
+            
+            // NEW: Load Jira credentials from Keychain
+            self.jiraEmail = KeychainService.shared.load(key: "jiraEmail") ?? ""
+            self.jiraApiToken = KeychainService.shared.load(key: "jiraApiToken") ?? ""
+                         
             
             JiraAPIService.getProjects(domain: jiraDomain, email: jiraEmail, apiToken: jiraApiToken) { result in
                 if case .success(let fetchedProjects) = result {
