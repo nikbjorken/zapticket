@@ -865,23 +865,49 @@ struct AutocompleteTextField: NSViewRepresentable {
             }
             
             if commandSelector == #selector(NSResponder.insertNewline(_:)) {
-                let parts = parent.text.split(separator: " ", omittingEmptySubsequences: true)
-                // If only the project key is entered and no suggestion is active, open the project page.
-                if parts.count == 1 && parent.suggestion.isEmpty {
-                    let projectKey = String(parts[0])
-                    if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(projectKey)") {
-                        NSWorkspace.shared.open(url)
-                        // Trigger the close action, which also resets the input.
-                        DispatchQueue.main.async {
-                            self.parent.onCommit()
-                        }
-                        return true // Consume the Enter key event
-                    }
-                }
-                // Otherwise, proceed with the normal commit (ticket creation or missing fields).
-                parent.onCommit()
-                return true
-            }
+               // NEW: Check for search query (e.g., "PROJECT ? my search query")
+               if let questionMarkIndex = parent.text.firstIndex(of: "?") {
+                   let projectKey = String(parent.text[..<questionMarkIndex]).trimmingCharacters(in: .whitespacesAndNewlines)
+                   let searchQuery = String(parent.text[parent.text.index(after: questionMarkIndex)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+
+                   // Ensure both project key and search query are present
+                   if !projectKey.isEmpty && !searchQuery.isEmpty {
+                       // Construct the JQL query for text search within the specified project
+                       let jqlQuery = "project = \"\(projectKey)\" AND text ~ \"\(searchQuery)\""
+                       
+                       // URL encode the JQL query
+                       if let encodedJQL = jqlQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                          let url = URL(string: "https://\(parent.jiraDomain)/issues/?jql=\(encodedJQL)") {
+                           
+                           NSWorkspace.shared.open(url)
+                           // Reset input and close the window after opening the URL
+                           DispatchQueue.main.async {
+                               self.parent.onCommit()
+                           }
+                           return true // Consume the Enter key event as action was handled
+                       }
+                   }
+                   // If parsing failed or URL couldn't be formed, fall through to other behaviors
+               }
+
+               // Existing: If only the project key is entered (and no search query was detected), open the project page.
+               let parts = parent.text.split(separator: " ", omittingEmptySubsequences: true)
+               if parts.count == 1 && parent.suggestion.isEmpty {
+                   let projectKey = String(parts[0])
+                   if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(projectKey)") {
+                       NSWorkspace.shared.open(url)
+                       // Reset input and close the window
+                       DispatchQueue.main.async {
+                           self.parent.onCommit()
+                       }
+                       return true // Consume the Enter key event
+                   }
+               }
+               
+               // Fallback: If no special condition was met, proceed with the normal commit (ticket creation or missing fields).
+               parent.onCommit()
+               return true
+           }
 
             return false
         }
