@@ -490,6 +490,8 @@ struct ZapTicketView: View {
     @AppStorage("jiraApiToken") private var jiraApiToken: String = ""
     @AppStorage("jiraDomain") private var jiraDomain: String = "accedobroadband.jira.com"
 
+    @Environment(\.colorScheme) var colorScheme
+    
     var closeAction: () -> Void
     
     enum FeedbackType { case info, success, error }
@@ -579,14 +581,14 @@ struct ZapTicketView: View {
                 if inputText.isEmpty {
                     Text("PROJECT Ticket type Summary: Description")
                         .font(.system(size: 22))
-                        .foregroundColor(.black.opacity(0.5))
+                        .foregroundColor(colorScheme == .dark ? Color.white.opacity(0.5) : Color.black.opacity(0.5))
                         .padding(.leading, 1.5)
                         .allowsHitTesting(false)
                 }
                 
                 Text(suggestion)
                     .font(.system(size: 22))
-                    .foregroundColor(Color.black.opacity(0.5))
+                    .foregroundColor(colorScheme == .dark ? Color.white.opacity(0.5) : Color.black.opacity(0.5))
                     .padding(.leading, 1.5)
                     .allowsHitTesting(false)
 
@@ -863,6 +865,20 @@ struct AutocompleteTextField: NSViewRepresentable {
             }
             
             if commandSelector == #selector(NSResponder.insertNewline(_:)) {
+                let parts = parent.text.split(separator: " ", omittingEmptySubsequences: true)
+                // If only the project key is entered and no suggestion is active, open the project page.
+                if parts.count == 1 && parent.suggestion.isEmpty {
+                    let projectKey = String(parts[0])
+                    if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(projectKey)") {
+                        NSWorkspace.shared.open(url)
+                        // Trigger the close action, which also resets the input.
+                        DispatchQueue.main.async {
+                            self.parent.onCommit()
+                        }
+                        return true // Consume the Enter key event
+                    }
+                }
+                // Otherwise, proceed with the normal commit (ticket creation or missing fields).
                 parent.onCommit()
                 return true
             }
