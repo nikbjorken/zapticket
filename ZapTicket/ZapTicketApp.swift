@@ -757,6 +757,14 @@ struct ZapTicketView: View {
     }
 
     private func handleSubmit() {
+        // ADDED: Check if the input is a Jira issue key. If so, the action was already
+        // handled (opened in browser), so we exit gracefully without showing an error.
+        let issueKeyPattern = #"^([A-Z0-9]+-\d+)$"#
+        if let range = inputText.range(of: issueKeyPattern, options: [.regularExpression, .caseInsensitive]),
+           inputText[range].uppercased() == inputText.uppercased() {
+            return
+        }
+
         guard !inputText.isEmpty, let ticketData = JiraAPIService.parseInput(inputText) else {
             showFeedback("Invalid format. Use: PROJECT type summary", type: .error)
             return
@@ -874,69 +882,93 @@ struct AutocompleteTextField: NSViewRepresentable {
         }
 
         func controlTextDidChange(_ obj: Notification) {
-            guard let textField = obj.object as? NSTextField else { return }
-            let newText = textField.stringValue
-            parent.text = newText
-            updateSuggestion(for: newText)
-        }
-        
-        func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
-            if commandSelector == #selector(NSResponder.insertTab(_:)) || commandSelector == #selector(NSResponder.insertNewline(_:)) {
-                if !parent.suggestion.isEmpty {
-                    parent.text = parent.suggestion + " "
-                    parent.suggestion = ""
-                    updateSuggestion(for: parent.text)
-                    return true
+                    guard let textField = obj.object as? NSTextField else { return }
+                    var newText = textField.stringValue
+
+                    // ADDED: If the user types a hyphen after a project autocomplete,
+                    // remove the intervening space for easy issue key entry.
+                    if newText.hasSuffix(" -") {
+                        newText = String(newText.dropLast(2)) + "-"
+                        // Update the text field's value directly for an immediate visual change.
+                        textField.stringValue = newText
+                    }
+
+                    parent.text = newText
+                    updateSuggestion(for: newText)
                 }
-            }
-            
-            if commandSelector == #selector(NSResponder.insertNewline(_:)) {
-               // NEW: Check for search query (e.g., "PROJECT ? my search query")
-               if let questionMarkIndex = parent.text.firstIndex(of: "?") {
-                   let projectKey = String(parent.text[..<questionMarkIndex]).trimmingCharacters(in: .whitespacesAndNewlines)
-                   let searchQuery = String(parent.text[parent.text.index(after: questionMarkIndex)...]).trimmingCharacters(in: .whitespacesAndNewlines)
-
-                   // Ensure both project key and search query are present
-                   if !projectKey.isEmpty && !searchQuery.isEmpty {
-                       // Construct the JQL query for text search within the specified project
-                       let jqlQuery = "project = \"\(projectKey)\" AND text ~ \"\(searchQuery)\""
-                       
-                       // URL encode the JQL query
-                       if let encodedJQL = jqlQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-                          let url = URL(string: "https://\(parent.jiraDomain)/issues/?jql=\(encodedJQL)") {
+                
+                func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+                    if commandSelector == #selector(NSResponder.insertTab(_:)) || commandSelector == #selector(NSResponder.insertNewline(_:)) {
+                        if !parent.suggestion.isEmpty {
+                            parent.text = parent.suggestion + " "
+                            parent.suggestion = ""
+                            updateSuggestion(for: parent.text)
+                            return true
+                        }
+                    }
+                    
+                    if commandSelector == #selector(NSResponder.insertNewline(_:)) {
+                       // ADDED: Check if the input is a valid Jira issue key (e.g., "PROJ-123").
+                       let issueKeyPattern = #"^([A-Z0-9]+-\d+)$"#
+                       if let range = parent.text.range(of: issueKeyPattern, options: [.regularExpression, .caseInsensitive]),
+                          parent.text[range].uppercased() == parent.text.uppercased() {
                            
-                           NSWorkspace.shared.open(url)
-                           // Reset input and close the window after opening the URL
-                           DispatchQueue.main.async {
-                               self.parent.onCommit()
+                           if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(parent.text.uppercased())") {
+                               NSWorkspace.shared.open(url)
+                               DispatchQueue.main.async {
+                                   // Use onCommit to reset state and close the window.
+                                   self.parent.onCommit()
+                               }
+                               return true // Event handled.
                            }
-                           return true // Consume the Enter key event as action was handled
                        }
-                   }
-                   // If parsing failed or URL couldn't be formed, fall through to other behaviors
-               }
 
-               // Existing: If only the project key is entered (and no search query was detected), open the project page.
-               let parts = parent.text.split(separator: " ", omittingEmptySubsequences: true)
-               if parts.count == 1 && parent.suggestion.isEmpty {
-                   let projectKey = String(parts[0])
-                   if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(projectKey)") {
-                       NSWorkspace.shared.open(url)
-                       // Reset input and close the window
-                       DispatchQueue.main.async {
-                           self.parent.onCommit()
+                       // NEW: Check for search query (e.g., "PROJECT ? my search query")
+                       if let questionMarkIndex = parent.text.firstIndex(of: "?") {
+                           let projectKey = String(parent.text[..<questionMarkIndex]).trimmingCharacters(in: .whitespacesAndNewlines)
+                           let searchQuery = String(parent.text[parent.text.index(after: questionMarkIndex)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+
+                           // Ensure both project key and search query are present
+                           if !projectKey.isEmpty && !searchQuery.isEmpty {
+                               // Construct the JQL query for text search within the specified project
+                               let jqlQuery = "project = \"\(projectKey)\" AND text ~ \"\(searchQuery)\""
+                               
+                               // URL encode the JQL query
+                               if let encodedJQL = jqlQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                                  let url = URL(string: "https://\(parent.jiraDomain)/issues/?jql=\(encodedJQL)") {
+                                   
+                                   NSWorkspace.shared.open(url)
+                                   // Reset input and close the window after opening the URL
+                                   DispatchQueue.main.async {
+                                       self.parent.onCommit()
+                                   }
+                                   return true // Consume the Enter key event as action was handled
+                               }
+                           }
+                           // If parsing failed or URL couldn't be formed, fall through to other behaviors
                        }
-                       return true // Consume the Enter key event
-                   }
-               }
-               
-               // Fallback: If no special condition was met, proceed with the normal commit (ticket creation or missing fields).
-               parent.onCommit()
-               return true
-           }
 
-            return false
-        }
+                       // Existing: If only the project key is entered (and no search query was detected), open the project page.
+                       let parts = parent.text.split(separator: " ", omittingEmptySubsequences: true)
+                       if parts.count == 1 && parent.suggestion.isEmpty {
+                           let projectKey = String(parts[0])
+                           if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(projectKey)") {
+                               NSWorkspace.shared.open(url)
+                               // Reset input and close the window
+                               DispatchQueue.main.async {
+                                   self.parent.onCommit()
+                               }
+                               return true // Consume the Enter key event
+                           }
+                       }
+                       
+                       // Fallback: If no special condition was met, proceed with the normal commit (ticket creation or missing fields).
+                       parent.onCommit()
+                       return true
+                   }
+
+                    return false
+                }
         
         private func updateSuggestion(for text: String) {
             let parts = text.split(separator: " ", omittingEmptySubsequences: false)
