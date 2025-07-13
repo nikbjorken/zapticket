@@ -1,90 +1,132 @@
-//
-//  KeychainService.swift
-//  ZapTicket
-//
-//  Created by Nik on 2025-07-11.
-//
-
-
-// MARK: - KeychainService
 import Foundation
-import Security // Don't forget to import Security framework for Keychain access
+import Security
+import LocalAuthentication
+
+struct Credentials: Codable {
+    let email: String
+    let apiToken: String
+}
 
 class KeychainService {
-    static let shared = KeychainService() // Singleton instance
-
-    // A unique identifier for your app's items in the Keychain
+    static let shared = KeychainService()
+    
     private let serviceIdentifier = "com.zapticket.jiraCredentials"
-
-    private init() {} // Private initializer to enforce singleton usage
-
-    /// Saves a value to the Keychain.
-    /// - Parameters:
-    ///   - key: The key to identify the stored item (e.g., "jiraEmail", "jiraApiToken").
-    ///   - value: The string value to store.
-    /// - Returns: OSStatus indicating success or failure.
+    private let keychainAccountKey = "jiraCredentials" // Single key for the credential blob
+    
+    private let authContext: LAContext = {
+        let context = LAContext()
+        context.localizedReason = "To access your Jira credentials"
+        context.localizedFallbackTitle = "Use Password"
+        return context
+    }()
+    
+    private init() {}
+    
     @discardableResult
-    func save(key: String, value: String) -> OSStatus {
-        let data = value.data(using: .utf8)!
+    func save(credentials: Credentials) -> OSStatus {
+        guard let data = try? JSONEncoder().encode(credentials) else {
+            print("KeychainService: Failed to encode credentials")
+            return errSecParam
+        }
+
+        var error: Unmanaged<CFError>?
+        guard let access = SecAccessControlCreateWithFlags(
+            kCFAllocatorDefault,
+            kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+            [.biometryCurrentSet],
+            &error
+        ) else {
+            print("KeychainService: Failed to create access control: \(error?.takeRetainedValue().localizedDescription ?? "unknown error")")
+            return errSecParam
+        }
+
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceIdentifier,
-            kSecAttrAccount as String: key,
+            kSecAttrAccount as String: keychainAccountKey,
             kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock
+            kSecAttrAccessControl as String: access
         ]
 
-        // First, delete any existing item for this key to ensure it's updated cleanly
-        SecItemDelete(query as CFDictionary)
+        let updateQuery: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: serviceIdentifier,
+            kSecAttrAccount as String: keychainAccountKey
+        ]
+        let attributesToUpdate: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessControl as String: access
+        ]
 
-        // Then, add the new item
-        let status = SecItemAdd(query as CFDictionary, nil)
-        if status != errSecSuccess {
-            print("KeychainService: Failed to save \(key) (status: \(status)): \(SecCopyErrorMessageString(status, nil) as String? ?? "Unknown error")")
+        let status = SecItemUpdate(updateQuery as CFDictionary, attributesToUpdate as CFDictionary)
+        if status == errSecSuccess {
+            print("KeychainService: Successfully updated credentials.")
+            return status
+        } else if status == errSecItemNotFound {
+            let addStatus = SecItemAdd(query as CFDictionary, nil)
+            if addStatus != errSecSuccess {
+                print("KeychainService: Failed to add credentials: \(SecCopyErrorMessageString(addStatus, nil) ?? "Unknown error" as CFString)")
+            } else {
+                print("KeychainService: Successfully added credentials.")
+            }
+            return addStatus
+        } else {
+            print("KeychainService: Failed to save/update credentials: \(SecCopyErrorMessageString(status, nil) ?? "Unknown error" as CFString)")
+            return status
         }
-        return status
     }
-
-    /// Loads a value from the Keychain.
-    /// - Parameter key: The key of the item to load.
-    /// - Returns: The loaded string value, or nil if not found or an error occurred.
-    func load(key: String) -> String? {
+    
+    func loadCredentials() -> Credentials? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceIdentifier,
-            kSecAttrAccount as String: key,
-            kSecReturnData as String: kCFBooleanTrue!, // Request data back
-            kSecMatchLimit as String: kSecMatchLimitOne // Request only one match
+            kSecAttrAccount as String: keychainAccountKey,
+            kSecReturnData as String: kCFBooleanTrue!,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecUseAuthenticationContext as String: authContext
         ]
 
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
 
         if status == errSecSuccess {
-            if let data = item as? Data, let value = String(data: data, encoding: .utf8) {
-                return value
+            if let data = item as? Data {
+                do {
+                    let credentials = try JSONDecoder().decode(Credentials.self, from: data)
+                    print("KeychainService: Successfully loaded credentials.")
+                    return credentials
+                } catch {
+                    print("KeychainService: Failed to decode credentials: \(error)")
+                    return nil
+                }
             }
-        } else if status != errSecItemNotFound {
-            print("KeychainService: Failed to load \(key) (status: \(status)): \(SecCopyErrorMessageString(status, nil) as String? ?? "Unknown error")")
-
+        } else if status == errSecUserCanceled {
+            print("KeychainService: User cancelled authentication.")
+        } else if status == errSecAuthFailed {
+            print("KeychainService: Authentication failed.")
+        } else if status == errSecItemNotFound {
+            print("KeychainService: Credentials not found.")
+        } else {
+            print("KeychainService: Failed to load credentials: \(SecCopyErrorMessageString(status, nil) ?? "Unknown error" as CFString)")
         }
+
         return nil
     }
-    
-    /// Deletes a value from the Keychain.
-    /// - Parameter key: The key of the item to delete.
-    /// - Returns: OSStatus indicating success or failure.
+
     @discardableResult
-    func delete(key: String) -> OSStatus {
+    func deleteCredentials() -> OSStatus {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceIdentifier,
-            kSecAttrAccount as String: key
+            kSecAttrAccount as String: keychainAccountKey
         ]
         let status = SecItemDelete(query as CFDictionary)
-        if status != errSecSuccess && status != errSecItemNotFound {
-            print("KeychainService: Failed to delete \(key) (status: \(status)): \(SecCopyErrorMessageString(status, nil) as String? ?? "Unknown error")")
-
+        if status == errSecSuccess {
+            print("KeychainService: Successfully deleted credentials.")
+        } else if status == errSecItemNotFound {
+            print("KeychainService: Credentials not found for deletion.")
+        } else {
+            print("KeychainService: Failed to delete credentials: \(SecCopyErrorMessageString(status, nil) ?? "Unknown error" as CFString)")
         }
         return status
     }
