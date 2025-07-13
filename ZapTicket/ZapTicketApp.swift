@@ -220,8 +220,11 @@ struct SettingsView: View {
     @State private var jiraApiToken: String = ""
     @State private var originalJiraEmail: String = ""
     @State private var originalJiraApiToken: String = ""
+    @State private var selectedProjectKey: String = ""
+    
     
     @AppStorage("jiraDomain") private var jiraDomain: String = ""
+    @AppStorage("defaultProjectKey") var defaultProjectKey: String = ""
     
     // ADDED: Hotkey storage properties
     @AppStorage("hotkeyCarbonKeyCode") private var hotkeyCarbonKeyCode: Int = Int(kVK_Space)
@@ -242,7 +245,7 @@ struct SettingsView: View {
                 .font(.title2)
                 .fontWeight(.bold)
             
-            Text("Enter your Jira credentials. This information is stored locally on your Mac.")
+            Text("Enter your Jira credentials.")
                 .font(.caption)
                 .foregroundColor(.secondary)
             
@@ -256,6 +259,19 @@ struct SettingsView: View {
                 }
                 TextField("Atlassian Account Email", text: $jiraEmail)
                 SecureField("Jira API Token", text: $jiraApiToken)
+            }
+            .textFieldStyle(RoundedBorderTextFieldStyle())
+            
+            Divider()
+            
+            Text("If you usually work within one and the same project, you can enter a default Jira project here that will automatically be pre-filled when you invoke ZapTicket.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+            
+            VStack {
+                TextField("Default pre-filled Jira project", text: $defaultProjectKey)
             }
             .textFieldStyle(RoundedBorderTextFieldStyle())
             
@@ -346,75 +362,78 @@ struct SettingsView: View {
             if let creds = KeychainService.shared.loadCredentials() {
                 jiraEmail = creds.email
                 jiraApiToken = creds.apiToken
-
+                
                 originalJiraEmail = creds.email
                 originalJiraApiToken = creds.apiToken
             }
+            
+            selectedProjectKey = defaultProjectKey
+        }
+    }
+}
+
+private func hotkeyString(keyCode: UInt32, modifiers: UInt32) -> String {
+    var components: [String] = []
+    
+    if (modifiers & UInt32(cmdKey)) != 0 { components.append("Cmd") }
+    if (modifiers & UInt32(shiftKey)) != 0 { components.append("Shift") }
+    if (modifiers & UInt32(optionKey)) != 0 { components.append("Option") }
+    if (modifiers & UInt32(controlKey)) != 0 { components.append("Control") }
+    
+    var keyString: String?
+    
+    if let inputSource = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+       let layoutData = TISGetInputSourceProperty(inputSource, kTISPropertyUnicodeKeyLayoutData) {
+        
+        let data = unsafeBitCast(layoutData, to: CFData.self)
+        let layout = unsafeBitCast(CFDataGetBytePtr(data), to: UnsafePointer<UCKeyboardLayout>.self)
+        
+        var deadKeyState: UInt32 = 0
+        var chars: [UniChar] = [0]
+        var actualLength: Int = 0
+        
+        let result = UCKeyTranslate(
+            layout,
+            UInt16(keyCode),
+            UInt16(kUCKeyActionDisplay),
+            0, // No modifier
+            UInt32(LMGetKbdType()),
+            OptionBits(kUCKeyTranslateNoDeadKeysBit),
+            &deadKeyState,
+            chars.count,
+            &actualLength,
+            &chars
+        )
+        
+        if result == noErr {
+            keyString = String(utf16CodeUnits: chars, count: actualLength).uppercased()
         }
     }
     
-    private func hotkeyString(keyCode: UInt32, modifiers: UInt32) -> String {
-        var components: [String] = []
-        
-        if (modifiers & UInt32(cmdKey)) != 0 { components.append("Cmd") }
-        if (modifiers & UInt32(shiftKey)) != 0 { components.append("Shift") }
-        if (modifiers & UInt32(optionKey)) != 0 { components.append("Option") }
-        if (modifiers & UInt32(controlKey)) != 0 { components.append("Control") }
-        
-        var keyString: String?
-        
-        if let inputSource = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
-           let layoutData = TISGetInputSourceProperty(inputSource, kTISPropertyUnicodeKeyLayoutData) {
-            
-            let data = unsafeBitCast(layoutData, to: CFData.self)
-            let layout = unsafeBitCast(CFDataGetBytePtr(data), to: UnsafePointer<UCKeyboardLayout>.self)
-            
-            var deadKeyState: UInt32 = 0
-            var chars: [UniChar] = [0]
-            var actualLength: Int = 0
-            
-            let result = UCKeyTranslate(
-                layout,
-                UInt16(keyCode),
-                UInt16(kUCKeyActionDisplay),
-                0, // No modifier
-                UInt32(LMGetKbdType()),
-                OptionBits(kUCKeyTranslateNoDeadKeysBit),
-                &deadKeyState,
-                chars.count,
-                &actualLength,
-                &chars
-            )
-            
-            if result == noErr {
-                keyString = String(utf16CodeUnits: chars, count: actualLength).uppercased()
-            }
+    // MODIFIED: Explicitly handle kVK_Space to show "Space"
+    if keyCode == UInt32(kVK_Space) {
+        components.append("Space")
+    } else if let key = keyString, !key.isEmpty {
+        components.append(key)
+    } else {
+        // Fallback for special keys
+        switch keyCode {
+        case UInt32(kVK_Space): components.append("Space")
+        case UInt32(kVK_Return): components.append("Return")
+        case UInt32(kVK_Delete): components.append("Delete")
+        case UInt32(kVK_Escape): components.append("Escape")
+        case UInt32(kVK_Tab): components.append("Tab")
+        case UInt32(kVK_UpArrow): components.append("Up Arrow")
+        case UInt32(kVK_DownArrow): components.append("Down Arrow")
+        case UInt32(kVK_LeftArrow): components.append("Left Arrow")
+        case UInt32(kVK_RightArrow): components.append("Right Arrow")
+        default: components.append("Key \(keyCode)")
         }
-        
-        // MODIFIED: Explicitly handle kVK_Space to show "Space"
-        if keyCode == UInt32(kVK_Space) {
-            components.append("Space")
-        } else if let key = keyString, !key.isEmpty {
-            components.append(key)
-        } else {
-            // Fallback for special keys
-            switch keyCode {
-            case UInt32(kVK_Space): components.append("Space")
-            case UInt32(kVK_Return): components.append("Return")
-            case UInt32(kVK_Delete): components.append("Delete")
-            case UInt32(kVK_Escape): components.append("Escape")
-            case UInt32(kVK_Tab): components.append("Tab")
-            case UInt32(kVK_UpArrow): components.append("Up Arrow")
-            case UInt32(kVK_DownArrow): components.append("Down Arrow")
-            case UInt32(kVK_LeftArrow): components.append("Left Arrow")
-            case UInt32(kVK_RightArrow): components.append("Right Arrow")
-            default: components.append("Key \(keyCode)")
-            }
-        }
-        
-        return components.joined(separator: " + ")
     }
+    
+    return components.joined(separator: " + ")
 }
+
 
 // MARK: - Hotkey Recorder View
 // This SwiftUI View is responsible for capturing the user's key presses
@@ -658,6 +677,13 @@ struct ZapTicketView: View {
         .cornerRadius(12)
         .shadow(radius: 10)
         .overlay(loadingOverlay)
+        .onAppear() {
+            @AppStorage("defaultProjectKey") var defaultProjectKey: String = ""
+            
+            if !defaultProjectKey.isEmpty {
+                inputText = defaultProjectKey + " "
+            }
+        }
     }
     
     @ViewBuilder
@@ -886,23 +912,24 @@ struct ZapTicketView: View {
 }
 
 // MARK: - Autocomplete Text Field
+// MARK: - Autocomplete Text Field
 struct AutocompleteTextField: NSViewRepresentable {
-    @Binding var text: String
+    @Binding var text: String // This is where 'text' is declared
     @Binding var suggestion: String
     @Binding var projects: [JiraAPIService.JiraProject]
     @Binding var issueTypes: [JiraAPIService.AllowedValue]
     @Binding var projectIcon: NSImage?
-    
+
     var jiraEmail: String
     var jiraApiToken: String
     var jiraDomain: String
-    
+
     var onCommit: () -> Void
-    
+
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
     }
-    
+
     func makeNSView(context: Context) -> CustomTextField {
         let textField = CustomTextField(frame: .zero)
         textField.delegate = context.coordinator
@@ -913,35 +940,41 @@ struct AutocompleteTextField: NSViewRepresentable {
         textField.textColor = .labelColor
         return textField
     }
-    
+
     func updateNSView(_ nsView: CustomTextField, context: Context) {
-        nsView.stringValue = text
+        // Ensure the NSTextField's stringValue is in sync with the SwiftUI binding.
+        // This handles cases where 'text' is updated programmatically (e.g., from AppStorage).
+        if nsView.stringValue != text { // 'text' here refers to the @Binding var text: String of the struct
+            nsView.stringValue = text
+        }
         context.coordinator.parent = self
     }
-    
+
     class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: AutocompleteTextField
-        
+
         init(_ parent: AutocompleteTextField) {
             self.parent = parent
         }
-        
+
         func controlTextDidChange(_ obj: Notification) {
             guard let textField = obj.object as? NSTextField else { return }
             var newText = textField.stringValue
-            
-            // ADDED: If the user types a hyphen after a project autocomplete,
+
+            // If the user types a hyphen after a project autocomplete,
             // remove the intervening space for easy issue key entry.
             if newText.hasSuffix(" -") {
                 newText = String(newText.dropLast(2)) + "-"
-                // Update the text field's value directly for an immediate visual change.
-                textField.stringValue = newText
+                textField.stringValue = newText // Update the text field's value directly
             }
             
+            // Update the parent's text binding with the (potentially modified) newText.
+            // This is crucial for bidirectional synchronization.
             parent.text = newText
-            updateSuggestion(for: newText)
+            
+            updateSuggestion(for: parent.text)
         }
-        
+
         func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
             if commandSelector == #selector(NSResponder.insertTab(_:)) || commandSelector == #selector(NSResponder.insertNewline(_:)) {
                 if !parent.suggestion.isEmpty {
@@ -951,86 +984,79 @@ struct AutocompleteTextField: NSViewRepresentable {
                     return true
                 }
             }
-            
+
             if commandSelector == #selector(NSResponder.insertNewline(_:)) {
-                // ADDED: Check if the input is a valid Jira issue key (e.g., "PROJ-123").
+                // Check if the input is a valid Jira issue key (e.g., "PROJ-123").
                 let issueKeyPattern = #"^([A-Z0-9]+-\d+)$"#
                 if let range = parent.text.range(of: issueKeyPattern, options: [.regularExpression, .caseInsensitive]),
                    parent.text[range].uppercased() == parent.text.uppercased() {
-                    
+
                     if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(parent.text.uppercased())") {
                         NSWorkspace.shared.open(url)
                         DispatchQueue.main.async {
-                            // Use onCommit to reset state and close the window.
                             self.parent.onCommit()
                         }
-                        return true // Event handled.
+                        return true
                     }
                 }
-                
-                // NEW: Check for search query (e.g., "PROJECT ? my search query")
+
+                // Check for search query (e.g., "PROJECT ? my search query")
                 if let questionMarkIndex = parent.text.firstIndex(of: "?") {
                     let projectKey = String(parent.text[..<questionMarkIndex]).trimmingCharacters(in: .whitespacesAndNewlines)
                     let searchQuery = String(parent.text[parent.text.index(after: questionMarkIndex)...]).trimmingCharacters(in: .whitespacesAndNewlines)
-                    
-                    // Ensure both project key and search query are present
+
                     if !projectKey.isEmpty && !searchQuery.isEmpty {
-                        // Construct the JQL query for text search within the specified project
                         let jqlQuery = "project = \"\(projectKey)\" AND text ~ \"\(searchQuery)\""
-                        
-                        // URL encode the JQL query
                         if let encodedJQL = jqlQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
                            let url = URL(string: "https://\(parent.jiraDomain)/issues/?jql=\(encodedJQL)") {
-                            
                             NSWorkspace.shared.open(url)
-                            // Reset input and close the window after opening the URL
                             DispatchQueue.main.async {
                                 self.parent.onCommit()
                             }
-                            return true // Consume the Enter key event as action was handled
+                            return true
                         }
                     }
-                    // If parsing failed or URL couldn't be formed, fall through to other behaviors
                 }
-                
-                // Existing: If only the project key is entered (and no search query was detected), open the project page.
+
+                // If only the project key is entered (and no search query was detected), open the project page.
                 let parts = parent.text.split(separator: " ", omittingEmptySubsequences: true)
                 if parts.count == 1 && parent.suggestion.isEmpty {
                     let projectKey = String(parts[0])
                     if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(projectKey)") {
                         NSWorkspace.shared.open(url)
-                        // Reset input and close the window
                         DispatchQueue.main.async {
                             self.parent.onCommit()
                         }
-                        return true // Consume the Enter key event
+                        return true
                     }
                 }
-                
+
                 // Fallback: If no special condition was met, proceed with the normal commit (ticket creation or missing fields).
                 parent.onCommit()
                 return true
             }
-            
+
             return false
         }
-        
+
         private func updateSuggestion(for text: String) {
             let parts = text.split(separator: " ", omittingEmptySubsequences: false)
-            
+
             if parts.count == 1 {
                 parent.projectIcon = nil
                 parent.issueTypes = []
                 let projectPart = String(parts[0]).uppercased()
+                
+                // Only update parent.text if it's different to avoid unnecessary UI updates
                 if parent.text != projectPart {
                     parent.text = projectPart
                 }
-                
+
                 guard !projectPart.isEmpty else {
                     parent.suggestion = ""
                     return
                 }
-                
+
                 if let match = parent.projects.first(where: { $0.key.starts(with: projectPart) && $0.key != projectPart }) {
                     parent.suggestion = match.key
                 } else {
@@ -1038,7 +1064,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                 }
             } else if parts.count >= 2 {
                 let projectKey = String(parts[0])
-                
+
                 let updateIssueTypeSuggestion = { (currentText: String) in
                     guard parts.count == 2 else {
                         self.parent.suggestion = ""
@@ -1049,16 +1075,16 @@ struct AutocompleteTextField: NSViewRepresentable {
                         self.parent.suggestion = ""
                         return
                     }
-                    
+
                     if let match = self.parent.issueTypes.first(where: { $0.displayName.lowercased().hasPrefix(issueTypePart.lowercased()) }) {
                         let correctedPrefix = String(match.displayName.prefix(issueTypePart.count))
                         let correctedInput = "\(projectKey) \(correctedPrefix)"
                         let fullSuggestion = "\(projectKey) \(match.displayName)"
-                        
+
                         if self.parent.text != correctedInput {
                             self.parent.text = correctedInput
                         }
-                        
+
                         if fullSuggestion.lowercased() != correctedInput.lowercased() {
                             self.parent.suggestion = fullSuggestion
                         } else {
@@ -1068,7 +1094,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                         self.parent.suggestion = ""
                     }
                 }
-                
+
                 if parent.issueTypes.isEmpty && projectKey.count > 0 {
                     JiraAPIService.getIssueTypesForProject(projectKey: projectKey, domain: parent.jiraDomain, email: parent.jiraEmail, apiToken: parent.jiraApiToken) { result in
                         if case .success(let types) = result {
@@ -1079,21 +1105,21 @@ struct AutocompleteTextField: NSViewRepresentable {
                 } else {
                     updateIssueTypeSuggestion(text)
                 }
-                
+
                 if parent.projectIcon == nil,
                    let project = parent.projects.first(where: { $0.key == projectKey }),
                    let urlString = project.avatarUrls?["48x48"],
                    let url = URL(string: urlString) {
-                    
+
                     ImageService.shared.loadImage(from: url, email: parent.jiraEmail, apiToken: parent.jiraApiToken) { image in
                         self.parent.projectIcon = image
                     }
                 }
-                
+
                 if parts.count > 2 {
                     parent.suggestion = ""
                 }
-                
+
             } else {
                 parent.suggestion = ""
                 parent.projectIcon = nil
