@@ -21,7 +21,7 @@ extension Notification.Name {
     static let hotkeyDidChange = Notification.Name("com.zapticket.hotkeyDidChange")
     // NEW: Notification to signal that Jira credentials have changed.
     static let jiraCredentialsDidChange = Notification.Name("com.zapticket.jiraCredentialsDidChange")
-     
+    
 }
 
 // MARK: - Core Application
@@ -30,7 +30,7 @@ struct ZapTicketApp: App {
     // We use the AppDelegate to set up the global hotkey monitoring
     // as soon as the app finishes launching.
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-
+    
     var body: some Scene {
         // This is a menu bar app, so its main scene is a MenuBarExtra.
         MenuBarExtra("ZapTicket", systemImage: "bolt.circle.fill") {
@@ -60,11 +60,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     // This window will hold our main UI.
     var zapTicketWindow: NSWindow?
-
+    
     // ADDED: Stored hotkey properties using AppStorage
     @AppStorage("hotkeyCarbonKeyCode") private var hotkeyCarbonKeyCode: Int = Int(kVK_Space)
     @AppStorage("hotkeyCarbonModifiers") private var hotkeyCarbonModifiers: Int = Int(cmdKey | shiftKey)
-
+    
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Create the window but keep it hidden initially.
         setupZapTicketWindow()
@@ -87,7 +87,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let zapTicketView = ZapTicketView(closeAction: { [weak self] in
             self?.toggleZapTicketWindow()
         })
-
+        
         // Use our custom FocusableWindow subclass.
         let window = FocusableWindow(
             contentRect: .zero,
@@ -122,15 +122,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             RemoveEventHandler(existingEventHandlerRef)
             self.eventHandlerRef = nil
         }
-
+        
         var hotKeyID = EventHotKeyID()
         hotKeyID.signature = FourCharCode("zapt".utf16.reduce(0, {$0 << 8 + UInt32($1)})) // Unique signature
         hotKeyID.id = 1 // Unique ID for this hotkey
-
+        
         var eventType = EventTypeSpec()
         eventType.eventClass = OSType(kEventClassKeyboard)
         eventType.eventKind = OSType(kEventHotKeyPressed)
-
+        
         // Install the event handler on the main event loop
         InstallEventHandler(GetApplicationEventTarget(), { (nextHandler, event, userData) -> OSStatus in
             // This is the C-style callback function.
@@ -142,7 +142,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return noErr
         }, 1, &eventType, Unmanaged.passUnretained(self).toOpaque(), nil)
-
+        
         // Register the hotkey using the stored values from AppStorage
         RegisterEventHotKey(UInt32(hotkeyCarbonKeyCode), UInt32(hotkeyCarbonModifiers), hotKeyID, GetApplicationEventTarget(), 0, &hotKeyRef)
         print("Registered hotkey: KeyCode=\(hotkeyCarbonKeyCode), Modifiers=\(hotkeyCarbonModifiers)")
@@ -222,10 +222,10 @@ struct SettingsView: View {
     // ADDED: Hotkey storage properties
     @AppStorage("hotkeyCarbonKeyCode") private var hotkeyCarbonKeyCode: Int = Int(kVK_Space)
     @AppStorage("hotkeyCarbonModifiers") private var hotkeyCarbonModifiers: Int = Int(cmdKey | shiftKey)
-
+    
     @State private var isRecordingHotkey: Bool = false
     @State private var currentHotkeyString: String = "Cmd + Shift + Space" // Initial display
-
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             Text("ZapTicket Settings")
@@ -248,7 +248,7 @@ struct SettingsView: View {
                     .onChange(of: jiraApiToken) { _, newValue in
                         KeychainService.shared.save(key: "jiraApiToken", value: newValue)
                         NotificationCenter.default.post(name: .jiraCredentialsDidChange, object: nil)
-                }
+                    }
             }
             .textFieldStyle(RoundedBorderTextFieldStyle())
             
@@ -308,9 +308,9 @@ struct SettingsView: View {
                 }
             }
             .padding(.bottom, 10) // Add some spacing below the hotkey section
-
+            
             Divider()
-
+            
             VStack(alignment: .leading) {
                 Text("How to Use").fontWeight(.semibold)
                 // Update instructions to show the dynamic hotkey
@@ -337,31 +337,31 @@ struct SettingsView: View {
             )
             
             // NEW: Load Jira credentials from Keychain
-           self.jiraEmail = KeychainService.shared.load(key: "jiraEmail") ?? ""
-           self.jiraApiToken = KeychainService.shared.load(key: "jiraApiToken") ?? ""
+            self.jiraEmail = KeychainService.shared.load(key: "jiraEmail") ?? ""
+            self.jiraApiToken = KeychainService.shared.load(key: "jiraApiToken") ?? ""
         }
     }
     
     private func hotkeyString(keyCode: UInt32, modifiers: UInt32) -> String {
         var components: [String] = []
-
+        
         if (modifiers & UInt32(cmdKey)) != 0 { components.append("Cmd") }
         if (modifiers & UInt32(shiftKey)) != 0 { components.append("Shift") }
         if (modifiers & UInt32(optionKey)) != 0 { components.append("Option") }
         if (modifiers & UInt32(controlKey)) != 0 { components.append("Control") }
         
         var keyString: String?
-
+        
         if let inputSource = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
            let layoutData = TISGetInputSourceProperty(inputSource, kTISPropertyUnicodeKeyLayoutData) {
             
             let data = unsafeBitCast(layoutData, to: CFData.self)
             let layout = unsafeBitCast(CFDataGetBytePtr(data), to: UnsafePointer<UCKeyboardLayout>.self)
-
+            
             var deadKeyState: UInt32 = 0
             var chars: [UniChar] = [0]
             var actualLength: Int = 0
-
+            
             let result = UCKeyTranslate(
                 layout,
                 UInt16(keyCode),
@@ -374,12 +374,12 @@ struct SettingsView: View {
                 &actualLength,
                 &chars
             )
-
+            
             if result == noErr {
                 keyString = String(utf16CodeUnits: chars, count: actualLength).uppercased()
             }
         }
-
+        
         // MODIFIED: Explicitly handle kVK_Space to show "Space"
         if keyCode == UInt32(kVK_Space) {
             components.append("Space")
@@ -400,7 +400,7 @@ struct SettingsView: View {
             default: components.append("Key \(keyCode)")
             }
         }
-
+        
         return components.joined(separator: " + ")
     }
 }
@@ -411,7 +411,7 @@ struct SettingsView: View {
 struct HotkeyRecorderView: NSViewRepresentable {
     @Binding var isRecording: Bool // Controls the visibility and active state of the recorder
     var onHotkeyRecorded: (UInt32, UInt32) -> Void // Callback for when a hotkey is captured
-
+    
     func makeNSView(context: Context) -> NSHotkeyMonitorView {
         let view = NSHotkeyMonitorView()
         view.onEvent = { event in
@@ -431,11 +431,11 @@ struct HotkeyRecorderView: NSViewRepresentable {
         }
         return view
     }
-
+    
     func updateNSView(_ nsView: NSHotkeyMonitorView, context: Context) {
         // No updates needed after initial setup for this view
     }
-
+    
     // Helper function to convert NSEvent.ModifierFlags to Carbon modifiers
     private func getCarbonModifiers(from flags: NSEvent.ModifierFlags) -> UInt32 {
         var carbonFlags: UInt32 = 0
@@ -459,7 +459,7 @@ class NSHotkeyMonitorView: NSView {
             window?.makeFirstResponder(self)
         }
     }
-
+    
     // Override keyDown to capture events
     override func keyDown(with event: NSEvent) {
         onEvent?(event) // Pass the event to the onEvent closure
@@ -487,7 +487,7 @@ struct ZapTicketView: View {
     @State private var lastTicketData: JiraAPIService.TicketData?
     @FocusState private var isMissingFieldFocused: Bool
     @State private var collectedAdditionalFields: [String: Any] = [:]
-
+    
     // State for autocomplete functionality.
     @State private var suggestion: String = ""
     @State private var projects: [JiraAPIService.JiraProject] = []
@@ -498,19 +498,19 @@ struct ZapTicketView: View {
     @State private var missingFieldSearchText: String = ""
     @State private var filteredAllowedValues: [JiraAPIService.AllowedValue] = []
     @State private var highlightedIndex: Int = 0
-
-
+    
+    
     // MODIFIED: Jira email and API token now loaded from Keychain
     @State private var jiraEmail: String = ""
     @State private var jiraApiToken: String = ""
     @AppStorage("jiraDomain") private var jiraDomain: String = ""
-
+    
     @Environment(\.colorScheme) var colorScheme
     
     var closeAction: () -> Void
     
     enum FeedbackType { case info, success, error }
-
+    
     var body: some View {
         VStack {
             if let field = missingField {
@@ -528,6 +528,7 @@ struct ZapTicketView: View {
             }
         }
         .padding()
+        
         .frame(minWidth: 600)
         .onReceive(NotificationCenter.default.publisher(for: .clearAndFocusInput)) { _ in
             self.resetInput()
@@ -547,7 +548,7 @@ struct ZapTicketView: View {
             // NEW: Load Jira credentials from Keychain
             self.jiraEmail = KeychainService.shared.load(key: "jiraEmail") ?? ""
             self.jiraApiToken = KeychainService.shared.load(key: "jiraApiToken") ?? ""
-                         
+            
             
             JiraAPIService.getProjects(domain: jiraDomain, email: jiraEmail, apiToken: jiraApiToken) { result in
                 if case .success(let fetchedProjects) = result {
@@ -580,8 +581,8 @@ struct ZapTicketView: View {
             Button("") {
                 closeAction()
             }
-            .keyboardShortcut(.escape, modifiers: [])
-            .hidden()
+                .keyboardShortcut(.escape, modifiers: [])
+                .hidden()
         )
     }
     
@@ -601,8 +602,8 @@ struct ZapTicketView: View {
             }
             .foregroundColor(.secondary)
             .frame(width: 24, height: 24)
-
-
+            
+            
             ZStack(alignment: .leading) {
                 if inputText.isEmpty {
                     Text("PROJECT Ticket type Summary: Description")
@@ -617,7 +618,7 @@ struct ZapTicketView: View {
                     .foregroundColor(colorScheme == .dark ? Color.white.opacity(0.5) : Color.black.opacity(0.5))
                     .padding(.leading, 1.5)
                     .allowsHitTesting(false)
-
+                
                 AutocompleteTextField(
                     text: $inputText,
                     suggestion: $suggestion,
@@ -647,7 +648,7 @@ struct ZapTicketView: View {
                 Text("Required Field: \(field.name)")
                     .font(.headline)
                     .padding([.top, .horizontal])
-
+                
                 if let allowedValues = field.schema.allowedValues, !allowedValues.isEmpty {
                     // The search text field
                     HStack {
@@ -665,17 +666,17 @@ struct ZapTicketView: View {
                                 }
                             },
                             onSelectPrevious: {
-                                 if !filteredAllowedValues.isEmpty {
+                                if !filteredAllowedValues.isEmpty {
                                     highlightedIndex = (highlightedIndex - 1 + filteredAllowedValues.count) % filteredAllowedValues.count
                                 }
                             }
                         )
                         .focused($isMissingFieldFocused)
                         .onChange(of: missingFieldSearchText) { _, newValue in
-                             filteredAllowedValues = newValue.isEmpty ? allowedValues : allowedValues.filter {
-                                 $0.displayName.lowercased().contains(newValue.lowercased())
-                             }
-                             highlightedIndex = 0
+                            filteredAllowedValues = newValue.isEmpty ? allowedValues : allowedValues.filter {
+                                $0.displayName.lowercased().contains(newValue.lowercased())
+                            }
+                            highlightedIndex = 0
                         }
                     }
                     .padding(8)
@@ -755,7 +756,7 @@ struct ZapTicketView: View {
             return .red
         }
     }
-
+    
     private func handleSubmit() {
         // ADDED: Check if the input is a Jira issue key. If so, the action was already
         // handled (opened in browser), so we exit gracefully without showing an error.
@@ -764,7 +765,7 @@ struct ZapTicketView: View {
            inputText[range].uppercased() == inputText.uppercased() {
             return
         }
-
+        
         guard !inputText.isEmpty, let ticketData = JiraAPIService.parseInput(inputText) else {
             showFeedback("Invalid format. Use: PROJECT type summary", type: .error)
             return
@@ -782,14 +783,38 @@ struct ZapTicketView: View {
     
     private func handleRetrySubmit() {
         guard let lastData = lastTicketData, let field = missingField, !missingFieldValue.isEmpty else { return }
-
-        let selectedId = missingFieldValue
+        
         let value: Any
         
-        if field.schema.type == "array" {
-            value = [["id": selectedId]]
-        } else {
-            value = ["id": selectedId]
+        // Determine the correct format based on the field's schema type and known Jira quirks.
+        switch field.schema.type {
+        case "string", "textarea":
+            // Jira's 'environment' field often behaves like a rich-text field internally,
+            // even if its schema type is reported as 'string' or 'textarea'.
+            // Based on the error "Operation value must be an Atlassian Document",
+            // we must send 'environment' as ADF.
+            if field.id == "environment" {
+                value = JiraAPIService.stringToAdf(text: missingFieldValue)
+                print("DEBUG: handleRetrySubmit - Special case: Assigning 'environment' as ADF: \(missingFieldValue)")
+            } else {
+                // For other plain text fields (not environment), send as plain string.
+                value = missingFieldValue
+                print("DEBUG: handleRetrySubmit - Assigning field '\(field.id)' as plain string: \(missingFieldValue)")
+            }
+        case "richtext":
+            // Explicitly convert rich text fields to ADF.
+            value = JiraAPIService.stringToAdf(text: missingFieldValue)
+            print("DEBUG: handleRetrySubmit - Assigning field '\(field.id)' as ADF (richtext schema): \(missingFieldValue)")
+        case "array":
+            // For multi-select fields (e.g., components, labels, multi-select custom fields).
+            // Jira expects an array of objects, where each object contains an "id".
+            value = [["id": missingFieldValue]]
+            print("DEBUG: handleRetrySubmit - Assigning field '\(field.id)' as array of IDs: \(missingFieldValue)")
+        default:
+            // For other fields like 'option' (single-select), 'user', 'priority', etc.,
+            // Jira typically expects an object with an "id" field.
+            value = ["id": missingFieldValue]
+            print("DEBUG: handleRetrySubmit - Assigning field '\(field.id)' as object with ID: \(missingFieldValue)")
         }
         
         collectedAdditionalFields[field.id] = value
@@ -853,11 +878,11 @@ struct AutocompleteTextField: NSViewRepresentable {
     var jiraDomain: String
     
     var onCommit: () -> Void
-
+    
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
     }
-
+    
     func makeNSView(context: Context) -> CustomTextField {
         let textField = CustomTextField(frame: .zero)
         textField.delegate = context.coordinator
@@ -868,107 +893,107 @@ struct AutocompleteTextField: NSViewRepresentable {
         textField.textColor = .labelColor
         return textField
     }
-
+    
     func updateNSView(_ nsView: CustomTextField, context: Context) {
         nsView.stringValue = text
         context.coordinator.parent = self
     }
-
+    
     class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: AutocompleteTextField
-
+        
         init(_ parent: AutocompleteTextField) {
             self.parent = parent
         }
-
+        
         func controlTextDidChange(_ obj: Notification) {
-                    guard let textField = obj.object as? NSTextField else { return }
-                    var newText = textField.stringValue
-
-                    // ADDED: If the user types a hyphen after a project autocomplete,
-                    // remove the intervening space for easy issue key entry.
-                    if newText.hasSuffix(" -") {
-                        newText = String(newText.dropLast(2)) + "-"
-                        // Update the text field's value directly for an immediate visual change.
-                        textField.stringValue = newText
+            guard let textField = obj.object as? NSTextField else { return }
+            var newText = textField.stringValue
+            
+            // ADDED: If the user types a hyphen after a project autocomplete,
+            // remove the intervening space for easy issue key entry.
+            if newText.hasSuffix(" -") {
+                newText = String(newText.dropLast(2)) + "-"
+                // Update the text field's value directly for an immediate visual change.
+                textField.stringValue = newText
+            }
+            
+            parent.text = newText
+            updateSuggestion(for: newText)
+        }
+        
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+            if commandSelector == #selector(NSResponder.insertTab(_:)) || commandSelector == #selector(NSResponder.insertNewline(_:)) {
+                if !parent.suggestion.isEmpty {
+                    parent.text = parent.suggestion + " "
+                    parent.suggestion = ""
+                    updateSuggestion(for: parent.text)
+                    return true
+                }
+            }
+            
+            if commandSelector == #selector(NSResponder.insertNewline(_:)) {
+                // ADDED: Check if the input is a valid Jira issue key (e.g., "PROJ-123").
+                let issueKeyPattern = #"^([A-Z0-9]+-\d+)$"#
+                if let range = parent.text.range(of: issueKeyPattern, options: [.regularExpression, .caseInsensitive]),
+                   parent.text[range].uppercased() == parent.text.uppercased() {
+                    
+                    if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(parent.text.uppercased())") {
+                        NSWorkspace.shared.open(url)
+                        DispatchQueue.main.async {
+                            // Use onCommit to reset state and close the window.
+                            self.parent.onCommit()
+                        }
+                        return true // Event handled.
                     }
-
-                    parent.text = newText
-                    updateSuggestion(for: newText)
                 }
                 
-                func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
-                    if commandSelector == #selector(NSResponder.insertTab(_:)) || commandSelector == #selector(NSResponder.insertNewline(_:)) {
-                        if !parent.suggestion.isEmpty {
-                            parent.text = parent.suggestion + " "
-                            parent.suggestion = ""
-                            updateSuggestion(for: parent.text)
-                            return true
+                // NEW: Check for search query (e.g., "PROJECT ? my search query")
+                if let questionMarkIndex = parent.text.firstIndex(of: "?") {
+                    let projectKey = String(parent.text[..<questionMarkIndex]).trimmingCharacters(in: .whitespacesAndNewlines)
+                    let searchQuery = String(parent.text[parent.text.index(after: questionMarkIndex)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                    
+                    // Ensure both project key and search query are present
+                    if !projectKey.isEmpty && !searchQuery.isEmpty {
+                        // Construct the JQL query for text search within the specified project
+                        let jqlQuery = "project = \"\(projectKey)\" AND text ~ \"\(searchQuery)\""
+                        
+                        // URL encode the JQL query
+                        if let encodedJQL = jqlQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                           let url = URL(string: "https://\(parent.jiraDomain)/issues/?jql=\(encodedJQL)") {
+                            
+                            NSWorkspace.shared.open(url)
+                            // Reset input and close the window after opening the URL
+                            DispatchQueue.main.async {
+                                self.parent.onCommit()
+                            }
+                            return true // Consume the Enter key event as action was handled
                         }
                     }
-                    
-                    if commandSelector == #selector(NSResponder.insertNewline(_:)) {
-                       // ADDED: Check if the input is a valid Jira issue key (e.g., "PROJ-123").
-                       let issueKeyPattern = #"^([A-Z0-9]+-\d+)$"#
-                       if let range = parent.text.range(of: issueKeyPattern, options: [.regularExpression, .caseInsensitive]),
-                          parent.text[range].uppercased() == parent.text.uppercased() {
-                           
-                           if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(parent.text.uppercased())") {
-                               NSWorkspace.shared.open(url)
-                               DispatchQueue.main.async {
-                                   // Use onCommit to reset state and close the window.
-                                   self.parent.onCommit()
-                               }
-                               return true // Event handled.
-                           }
-                       }
-
-                       // NEW: Check for search query (e.g., "PROJECT ? my search query")
-                       if let questionMarkIndex = parent.text.firstIndex(of: "?") {
-                           let projectKey = String(parent.text[..<questionMarkIndex]).trimmingCharacters(in: .whitespacesAndNewlines)
-                           let searchQuery = String(parent.text[parent.text.index(after: questionMarkIndex)...]).trimmingCharacters(in: .whitespacesAndNewlines)
-
-                           // Ensure both project key and search query are present
-                           if !projectKey.isEmpty && !searchQuery.isEmpty {
-                               // Construct the JQL query for text search within the specified project
-                               let jqlQuery = "project = \"\(projectKey)\" AND text ~ \"\(searchQuery)\""
-                               
-                               // URL encode the JQL query
-                               if let encodedJQL = jqlQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-                                  let url = URL(string: "https://\(parent.jiraDomain)/issues/?jql=\(encodedJQL)") {
-                                   
-                                   NSWorkspace.shared.open(url)
-                                   // Reset input and close the window after opening the URL
-                                   DispatchQueue.main.async {
-                                       self.parent.onCommit()
-                                   }
-                                   return true // Consume the Enter key event as action was handled
-                               }
-                           }
-                           // If parsing failed or URL couldn't be formed, fall through to other behaviors
-                       }
-
-                       // Existing: If only the project key is entered (and no search query was detected), open the project page.
-                       let parts = parent.text.split(separator: " ", omittingEmptySubsequences: true)
-                       if parts.count == 1 && parent.suggestion.isEmpty {
-                           let projectKey = String(parts[0])
-                           if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(projectKey)") {
-                               NSWorkspace.shared.open(url)
-                               // Reset input and close the window
-                               DispatchQueue.main.async {
-                                   self.parent.onCommit()
-                               }
-                               return true // Consume the Enter key event
-                           }
-                       }
-                       
-                       // Fallback: If no special condition was met, proceed with the normal commit (ticket creation or missing fields).
-                       parent.onCommit()
-                       return true
-                   }
-
-                    return false
+                    // If parsing failed or URL couldn't be formed, fall through to other behaviors
                 }
+                
+                // Existing: If only the project key is entered (and no search query was detected), open the project page.
+                let parts = parent.text.split(separator: " ", omittingEmptySubsequences: true)
+                if parts.count == 1 && parent.suggestion.isEmpty {
+                    let projectKey = String(parts[0])
+                    if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(projectKey)") {
+                        NSWorkspace.shared.open(url)
+                        // Reset input and close the window
+                        DispatchQueue.main.async {
+                            self.parent.onCommit()
+                        }
+                        return true // Consume the Enter key event
+                    }
+                }
+                
+                // Fallback: If no special condition was met, proceed with the normal commit (ticket creation or missing fields).
+                parent.onCommit()
+                return true
+            }
+            
+            return false
+        }
         
         private func updateSuggestion(for text: String) {
             let parts = text.split(separator: " ", omittingEmptySubsequences: false)
@@ -1013,7 +1038,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                         if self.parent.text != correctedInput {
                             self.parent.text = correctedInput
                         }
-
+                        
                         if fullSuggestion.lowercased() != correctedInput.lowercased() {
                             self.parent.suggestion = fullSuggestion
                         } else {
@@ -1023,7 +1048,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                         self.parent.suggestion = ""
                     }
                 }
-
+                
                 if parent.issueTypes.isEmpty && projectKey.count > 0 {
                     JiraAPIService.getIssueTypesForProject(projectKey: projectKey, domain: parent.jiraDomain, email: parent.jiraEmail, apiToken: parent.jiraApiToken) { result in
                         if case .success(let types) = result {
@@ -1048,7 +1073,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                 if parts.count > 2 {
                     parent.suggestion = ""
                 }
-
+                
             } else {
                 parent.suggestion = ""
                 parent.projectIcon = nil
@@ -1063,11 +1088,11 @@ struct SearchablePickerTextField: NSViewRepresentable {
     var onCommit: () -> Void
     var onSelectNext: () -> Void
     var onSelectPrevious: () -> Void
-
+    
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
     }
-
+    
     func makeNSView(context: Context) -> NSTextField {
         let textField = NSTextField(frame: .zero)
         textField.delegate = context.coordinator
@@ -1078,24 +1103,24 @@ struct SearchablePickerTextField: NSViewRepresentable {
         textField.textColor = .labelColor
         return textField
     }
-
+    
     func updateNSView(_ nsView: NSTextField, context: Context) {
         nsView.stringValue = text
         context.coordinator.parent = self
     }
-
+    
     class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: SearchablePickerTextField
-
+        
         init(_ parent: SearchablePickerTextField) {
             self.parent = parent
         }
-
+        
         func controlTextDidChange(_ obj: Notification) {
             guard let textField = obj.object as? NSTextField else { return }
             parent.text = textField.stringValue
         }
-
+        
         func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
             switch commandSelector {
             case #selector(NSResponder.insertNewline(_:)):
@@ -1130,16 +1155,16 @@ class CustomTextField: NSTextField {
 class ImageService {
     static let shared = ImageService()
     private var imageCache = NSCache<NSURL, NSImage>()
-
+    
     private init() {}
-
+    
     func loadImage(from url: URL, email: String, apiToken: String, completion: @escaping (NSImage?) -> Void) {
         let nsURL = url as NSURL
         if let cachedImage = imageCache.object(forKey: nsURL) {
             completion(cachedImage)
             return
         }
-
+        
         var request = URLRequest(url: url)
         let authString = "\(email):\(apiToken)"
         guard let authData = authString.data(using: .utf8) else {
@@ -1147,7 +1172,7 @@ class ImageService {
             return
         }
         request.setValue("Basic \(authData.base64EncodedString())", forHTTPHeaderField: "Authorization")
-
+        
         URLSession.shared.dataTask(with: request) { data, _, error in
             DispatchQueue.main.async {
                 guard let data = data, error == nil, let image = NSImage(data: data) else {
@@ -1187,13 +1212,13 @@ struct JiraAPIService {
         let avatarUrls: [String: String]?
         let issueTypes: [AllowedValue]?
     }
-
+    
     struct MissingFieldInfo: Equatable, Hashable {
         let id, name: String
         struct Schema: Equatable, Hashable { let type: String; let allowedValues: [AllowedValue]? }
         let schema: Schema
     }
-
+    
     enum JiraError: Error, LocalizedError {
         case missingRequiredField(info: MissingFieldInfo)
         case apiError(String); case underlying(Error)
@@ -1231,7 +1256,7 @@ struct JiraAPIService {
             UserDefaults.standard.set(data, forKey: "\(issueTypesCacheKeyPrefix)\(projectKey)")
         }
     }
-
+    
     static func loadIssueTypesFromCache(projectKey: String) -> [AllowedValue] {
         if let data = UserDefaults.standard.data(forKey: "\(issueTypesCacheKeyPrefix)\(projectKey)"),
            let issueTypes = try? JSONDecoder().decode([AllowedValue].self, from: data) {
@@ -1239,7 +1264,7 @@ struct JiraAPIService {
         }
         return []
     }
-
+    
     static func parseInput(_ text: String) -> TicketData? {
         let pattern = #"^(\S+)\s+(\S+)\s+(.*)$"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: .dotMatchesLineSeparators) else { return nil }
@@ -1253,14 +1278,14 @@ struct JiraAPIService {
         else {
             return nil
         }
-
+        
         let projectKey = String(text[projectRange])
         let issueType = String(text[typeRange])
         let restOfString = String(text[restRange])
-
+        
         var summary: String
         var description: String
-
+        
         if let colonIndex = restOfString.firstIndex(of: ":") {
             summary = String(restOfString[..<colonIndex]).trimmingCharacters(in: .whitespaces)
             description = String(restOfString[restOfString.index(after: colonIndex)...]).trimmingCharacters(in: .whitespaces)
@@ -1272,7 +1297,7 @@ struct JiraAPIService {
         guard !summary.isEmpty else {
             return nil
         }
-
+        
         return TicketData(
             projectKey: projectKey,
             issueType: issueType,
@@ -1300,13 +1325,13 @@ struct JiraAPIService {
             }
         }.resume()
     }
-
+    
     static func getIssueTypesForProject(projectKey: String, domain: String, email: String, apiToken: String, completion: @escaping (Result<[AllowedValue], Error>) -> Void) {
         let cachedTypes = loadIssueTypesFromCache(projectKey: projectKey)
         if !cachedTypes.isEmpty {
             completion(.success(cachedTypes))
         }
-
+        
         guard let url = URL(string: "https://\(domain)/rest/api/3/project/\(projectKey)") else {
             if cachedTypes.isEmpty { completion(.failure(JiraError.apiError("Invalid Issue Type URL for project"))) }
             return
@@ -1314,7 +1339,7 @@ struct JiraAPIService {
         var request = URLRequest(url: url)
         let authString = "\(email):\(apiToken)"; guard let authData = authString.data(using: .utf8) else { return }
         request.setValue("Basic \(authData.base64EncodedString())", forHTTPHeaderField: "Authorization")
-
+        
         URLSession.shared.dataTask(with: request) { data, _, error in
             DispatchQueue.main.async {
                 if let error = error { if cachedTypes.isEmpty { completion(.failure(error)) }; return }
@@ -1348,7 +1373,7 @@ struct JiraAPIService {
                 guard let data = data else {
                     completion(.failure(JiraError.apiError("No data received from metadata endpoint."))); return
                 }
-
+                
                 do {
                     let metaResponse = try JSONDecoder().decode(CreateMetaResponse.self, from: data)
                     if let fields = metaResponse.projects.first?.issuetypes.first?.fields {
@@ -1369,45 +1394,82 @@ struct JiraAPIService {
             }
         }.resume()
     }
-
+    
     static func createTicket(data: TicketData, domain: String, email: String, apiToken: String, additionalFields: [String: Any]?, completion: @escaping (Result<(key: String, url: URL), Error>) -> Void) {
         guard let url = URL(string: "https://\(domain)/rest/api/3/issue") else {
             completion(.failure(JiraError.apiError("Invalid Jira Domain"))); return
         }
-
+        
         var request = URLRequest(url: url)
         request.httpMethod = "POST"; request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let authString = "\(email):\(apiToken)"; guard let authData = authString.data(using: .utf8) else { return }
         request.setValue("Basic \(authData.base64EncodedString())", forHTTPHeaderField: "Authorization")
-
-        var fields: [String: Any] = ["project": ["key": data.projectKey.uppercased()],"summary": data.summary,"issuetype": ["name": data.issueType]]
+        
+        var fields: [String: Any] = [
+            "project": ["key": data.projectKey.uppercased()],
+            "summary": data.summary,
+            "issuetype": ["name": data.issueType]
+        ]
+        
+        // Ensure description is always in ADF format if present
         if !data.description.isEmpty {
-            fields["description"] = ["type": "doc", "version": 1, "content": [["type": "paragraph", "content": [["type": "text", "text": data.description]]]]]
+            fields["description"] = stringToAdf(text: data.description)
         }
         
-        additionalFields?.forEach { fields[$0] = $1 }
+        // Process additionalFields: assume they are already in the correct format (string, object, or ADF)
+        additionalFields?.forEach { (key, value) in
+            // Directly assign the value. `handleRetrySubmit` is now responsible for ADF conversion.
+            fields[key] = value
+            print("DEBUG: createTicket - Adding field '\(key)' with value (assumed pre-formatted): \(value)")
+        }
         
-        guard let httpBody = try? JSONSerialization.data(withJSONObject: ["fields": fields], options: .prettyPrinted) else {
+        // ADDED DEBUG LOG: Log the full JSON payload before sending
+        guard let httpBody = try? JSONSerialization.data(withJSONObject: ["fields": fields], options: [.prettyPrinted, .sortedKeys]) else { // Added .sortedKeys for consistent logging
+            print("ERROR: Failed to serialize JSON body for ticket creation.")
             completion(.failure(JiraError.apiError("Failed to serialize JSON body"))); return
+        }
+        if let jsonString = String(data: httpBody, encoding: .utf8) {
+            print("DEBUG: Request Body for Jira Ticket Creation:\n\(jsonString)")
         }
         request.httpBody = httpBody
         
         URLSession.shared.dataTask(with: request) { responseData, response, error in
             DispatchQueue.main.async {
-                if let error = error { completion(.failure(JiraError.underlying(error))); return }
+                if let error = error {
+                    print("ERROR: Network request failed: \(error.localizedDescription)")
+                    completion(.failure(JiraError.underlying(error))); return
+                }
                 guard let httpResponse = response as? HTTPURLResponse, let responseData = responseData else {
+                    print("ERROR: Invalid response from server (no HTTPURLResponse or responseData).")
                     completion(.failure(JiraError.apiError("Invalid response from server"))); return
                 }
+                
+                // ADDED DEBUG LOG: Log HTTP status code
+                print("DEBUG: HTTP Status Code: \(httpResponse.statusCode)")
                 
                 if (200...299).contains(httpResponse.statusCode) {
                     if let jiraResponse = try? JSONDecoder().decode(JiraCreateResponse.self, from: responseData),
                        let ticketURL = URL(string: "https://\(domain)/browse/\(jiraResponse.key)") {
+                        print("DEBUG: Successfully created ticket: \(jiraResponse.key)")
                         completion(.success((key: jiraResponse.key, url: ticketURL)))
-                    } else { completion(.failure(JiraError.apiError("Failed to decode success response."))) }
+                    } else {
+                        // ADDED DEBUG LOG: Log raw response data if decoding fails
+                        if let responseBody = String(data: responseData, encoding: .utf8) {
+                            print("ERROR: Failed to decode success response. Raw data:\n\(responseBody)")
+                        }
+                        completion(.failure(JiraError.apiError("Failed to decode success response.")))
+                    }
                 } else {
+                    // ADDED DEBUG LOG: Log raw error response data
+                    if let responseBody = String(data: responseData, encoding: .utf8) {
+                        print("ERROR: Jira API Error Response (\(httpResponse.statusCode)):\n\(responseBody)")
+                    }
+                    
                     if let errorResponse = try? JSONDecoder().decode(JiraErrorResponse.self, from: responseData),
                        let errors = errorResponse.errors, let firstError = errors.first,
                        firstError.value.lowercased().contains("is required") {
+                        
+                        print("DEBUG: Detected missing required field: '\(firstError.key)' - '\(firstError.value)'")
                         
                         getFieldMetadata(data: data, domain: domain, email: email, apiToken: apiToken) { metaResult in
                             switch metaResult {
@@ -1416,19 +1478,41 @@ struct JiraAPIService {
                                     let allowedValues = fieldInfo.allowedValues
                                     let schema = MissingFieldInfo.Schema(type: fieldInfo.schema.type, allowedValues: allowedValues)
                                     let missingInfo = MissingFieldInfo(id: firstError.key, name: fieldInfo.name, schema: schema)
+                                    print("DEBUG: Resolved missing field metadata: ID=\(firstError.key), Name=\(fieldInfo.name), Type=\(fieldInfo.schema.type)")
                                     completion(.failure(JiraError.missingRequiredField(info: missingInfo)))
                                 } else {
+                                    print("ERROR: Jira said field '\(firstError.key)' is required, but it was not found in metadata.")
                                     completion(.failure(JiraError.apiError("Jira said field '\(firstError.key)' is required, but it was not found in metadata.")))
                                 }
                             case .failure(let metaError):
+                                print("ERROR: Failed to get field metadata: \(metaError.localizedDescription)")
                                 completion(.failure(metaError))
                             }
                         }
                     } else if let responseBody = String(data: responseData, encoding: .utf8) {
+                        print("ERROR: Jira API Error (\(httpResponse.statusCode)): \(responseBody)")
                         completion(.failure(JiraError.apiError("Error \(httpResponse.statusCode): \(responseBody)")))
-                    } else { completion(.failure(JiraError.apiError("An unknown API error occurred (\(httpResponse.statusCode))."))) }
+                    } else {
+                        print("ERROR: An unknown API error occurred (\(httpResponse.statusCode)) with no decodable body.")
+                        completion(.failure(JiraError.apiError("An unknown API error occurred (\(httpResponse.statusCode)).")))
+                    }
                 }
             }
         }.resume()
+    }
+    
+    // Helper function to convert a string to ADF format
+    static func stringToAdf(text: String) -> [String: Any] {
+        return [
+            "type": "doc",
+            "version": 1,
+            "content": [[
+                "type": "paragraph",
+                "content": [[
+                    "type": "text",
+                    "text": text
+                ]]
+            ]]
+        ]
     }
 }
