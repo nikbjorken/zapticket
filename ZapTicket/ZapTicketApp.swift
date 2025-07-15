@@ -263,7 +263,7 @@ struct SettingsView: View {
             .textFieldStyle(RoundedBorderTextFieldStyle())
             
             Divider()
-            
+            /*
             Text("If you usually work within one and the same project, you can enter a default Jira project here that will automatically be pre-filled when you invoke ZapTicket.")
                 .font(.caption)
                 .foregroundColor(.secondary)
@@ -276,7 +276,7 @@ struct SettingsView: View {
             .textFieldStyle(RoundedBorderTextFieldStyle())
             
             Divider()
-            
+            */
             // ADDED: Hotkey Section
             VStack(alignment: .leading) {
                 Text("Global Hotkey").fontWeight(.semibold)
@@ -677,13 +677,6 @@ struct ZapTicketView: View {
         .cornerRadius(12)
         .shadow(radius: 10)
         .overlay(loadingOverlay)
-        .onAppear() {
-            @AppStorage("defaultProjectKey") var defaultProjectKey: String = ""
-            
-            if !defaultProjectKey.isEmpty {
-                inputText = defaultProjectKey + " "
-            }
-        }
     }
     
     @ViewBuilder
@@ -908,6 +901,7 @@ struct ZapTicketView: View {
     
     private func resetInput() {
         inputText = ""; missingField = nil; missingFieldValue = ""; lastTicketData = nil; collectedAdditionalFields = [:]; suggestion = ""; projectIcon = nil
+        self.isInputFocused = true
     }
 }
 
