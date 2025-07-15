@@ -245,7 +245,7 @@ struct SettingsView: View {
                 .font(.title2)
                 .fontWeight(.bold)
             
-            Text("Enter your Jira credentials.")
+            Text("Enter your Jira credentials. These are stored securely in your keychain.")
                 .font(.caption)
                 .foregroundColor(.secondary)
             
@@ -334,11 +334,29 @@ struct SettingsView: View {
             
             Divider()
             
+            Text("ZapTicket remembers the projects you use most often to improve autocomplete suggestions. You can clear this memory at any time to reset the suggestions.")
+                .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+            
+            // NEW: Clear Suggestion Memory Button
+            Button("Clear autocomplete memory") {
+                @AppStorage("projectUsage") var projectUsageData: Data = Data()
+                // Set the projectUsageData back to an empty Data object to clear it
+                projectUsageData = Data()
+                // Optionally, you might want to show some feedback to the user
+                print("Project usage data cleared.")
+            }
+            .buttonStyle(.bordered) // Or .borderedProminent, depending on desired style
+            .frame(maxWidth: .infinity, alignment: .center)
+            
+            Divider()
+            
             VStack(alignment: .leading) {
                 Text("How to Use").fontWeight(.semibold)
                 // Update instructions to show the dynamic hotkey
                 Text("1. Press **\(currentHotkeyString)** to open.")
-                Text("2. Format: `PROJECT-KEY Bug My Summary`\n   (description after a colon is optional).")
+                Text("2. Format: `PROJECTKEY Task My Summary[: My description]")
                 Text("3. Press **Tab** or **Space** to autocomplete.")
                 Text("4. Press **Enter** to create the ticket.")
             }
@@ -876,6 +894,7 @@ struct ZapTicketView: View {
             case .success(let ticketInfo):
                 NSWorkspace.shared.open(ticketInfo.url)
                 showFeedback("Successfully created ticket \(ticketInfo.key)!", type: .success)
+                JiraAPIService.recordProjectUsage(projectKey: data.projectKey)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { resetInput(); closeAction() }
             case .failure(let error as JiraAPIService.JiraError):
                 switch error {
@@ -914,6 +933,13 @@ struct AutocompleteTextField: NSViewRepresentable {
     @Binding var issueTypes: [JiraAPIService.AllowedValue]
     @Binding var projectIcon: NSImage?
 
+    
+    struct UserProjectDefaults: Codable, Identifiable, Hashable {
+        var id = UUID() // For Identifiable conformance
+        let projectKey: String
+        var usageCount: Int
+    }
+    
     var jiraEmail: String
     var jiraApiToken: String
     var jiraDomain: String
@@ -1050,8 +1076,23 @@ struct AutocompleteTextField: NSViewRepresentable {
                     parent.suggestion = ""
                     return
                 }
+                
+                // NEW: Sort projects by usage
+                @AppStorage("projectUsage") var projectUsageData: Data = Data()
+                let decodedUsages = (try? JSONDecoder().decode([UserProjectDefaults].self, from: projectUsageData)) ?? []
+                let sortedProjects = parent.projects.sorted { p1, p2 in
+                    let usage1 = decodedUsages.first(where: { $0.projectKey == p1.key })?.usageCount ?? 0
+                    let usage2 = decodedUsages.first(where: { $0.projectKey == p2.key })?.usageCount ?? 0
 
-                if let match = parent.projects.first(where: { $0.key.starts(with: projectPart) && $0.key != projectPart }) {
+                    // Primary sort: higher usage count first
+                    if usage1 != usage2 {
+                        return usage1 > usage2
+                    }
+                    // Secondary sort: alphabetical by key for ties
+                    return p1.key < p2.key
+                }
+
+                if let match = sortedProjects.first(where: { $0.key.starts(with: projectPart) && $0.key != projectPart }) {
                     parent.suggestion = match.key
                 } else {
                     parent.suggestion = ""
@@ -1277,6 +1318,9 @@ struct JiraAPIService {
     private static let projectsCacheKey = "cachedJiraProjects"
     private static let issueTypesCacheKeyPrefix = "cachedIssueTypesForProject_"
     
+    // NEW: AppStorage for project usage data
+    @AppStorage("projectUsage") static var projectUsageData: Data = Data()
+    
     static func saveProjectsToCache(_ projects: [JiraProject]) {
         if let data = try? JSONEncoder().encode(projects) {
             UserDefaults.standard.set(data, forKey: projectsCacheKey)
@@ -1346,6 +1390,27 @@ struct JiraAPIService {
         )
     }
     
+    // NEW: Struct to hold project usage data
+    struct UserProjectDefaults: Codable, Identifiable, Hashable {
+        var id = UUID() // For Identifiable conformance
+        let projectKey: String
+        var usageCount: Int
+    }
+
+    static func recordProjectUsage(projectKey: String) {
+        var usages = (try? JSONDecoder().decode([UserProjectDefaults].self, from: projectUsageData)) ?? []
+
+        if let index = usages.firstIndex(where: { $0.projectKey == projectKey }) {
+            usages[index].usageCount += 1
+        } else {
+            usages.append(UserProjectDefaults(projectKey: projectKey, usageCount: 1))
+        }
+
+        if let encoded = try? JSONEncoder().encode(usages) {
+            projectUsageData = encoded
+        }
+    }
+    
     static func getProjects(domain: String, email: String, apiToken: String, completion: @escaping (Result<[JiraProject], Error>) -> Void) {
         guard let url = URL(string: "https://\(domain)/rest/api/3/project") else {
             completion(.failure(JiraError.apiError("Invalid Project URL"))); return
@@ -1361,6 +1426,7 @@ struct JiraAPIService {
                     completion(.failure(JiraError.apiError("Could not parse Jira projects."))); return
                 }
                 let activeProjects = projects.filter { !($0.archived ?? false) }
+
                 completion(.success(activeProjects))
             }
         }.resume()
@@ -1425,7 +1491,7 @@ struct JiraAPIService {
                     }
                 } catch {
                     var errorMessage = "Could not parse Jira field metadata. Error: \(error.localizedDescription)."
-                    if let jsonString = String(data: data, encoding: .utf8) {
+                    if String(data: data, encoding: .utf8) != nil {
                         errorMessage += " See Xcode console for the full JSON response that failed to parse."
                     }
                     if let decodingError = error as? DecodingError { errorMessage += "\nDecoding Error Details: \(decodingError)" }
