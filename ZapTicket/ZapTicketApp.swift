@@ -21,7 +21,16 @@ extension Notification.Name {
     static let hotkeyDidChange = Notification.Name("com.zapticket.hotkeyDidChange")
     // NEW: Notification to signal that Jira credentials have changed.
     static let jiraCredentialsDidChange = Notification.Name("com.zapticket.jiraCredentialsDidChange")
-    
+}
+
+extension Bundle {
+    var appVersion: String {
+        return infoDictionary?["CFBundleShortVersionString"] as? String ?? "N/A"
+    }
+
+    var appBuild: String {
+        return infoDictionary?["CFBundleVersion"] as? String ?? "N/A"
+    }
 }
 
 
@@ -366,6 +375,17 @@ struct SettingsView: View {
                 NSApplication.shared.terminate(nil)
             }
             .frame(maxWidth: .infinity, alignment: .center)
+            
+            Divider()
+            
+            // NEW: App Version Display
+            VStack {
+                Text("Thank you for using ZapTicket Version \(Bundle.main.appVersion) (\(Bundle.main.appBuild))")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.bottom, 5) // Add some padding below the version
             
         }
         .padding()
