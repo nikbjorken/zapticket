@@ -356,8 +356,8 @@ struct SettingsView: View {
                 Text("How to Use").fontWeight(.semibold)
                 // Update instructions to show the dynamic hotkey
                 Text("1. Press **\(currentHotkeyString)** to open.")
-                Text("2. Format: `PROJECTKEY Task My Summary[: My description]")
-                Text("3. Press **Tab** or **Space** to autocomplete.")
+                Text("2. Format: PROJECTKEY Task My Summary[: My description]")
+                Text("3. Press **Tab** to autocomplete.")
                 Text("4. Press **Enter** to create the ticket.")
             }
             .font(.footnote)
