@@ -1340,13 +1340,43 @@ struct JiraAPIService {
     
     enum JiraError: Error, LocalizedError {
         case missingRequiredField(info: MissingFieldInfo)
-        case apiError(String); case underlying(Error)
+        case apiError(String)
+        case underlying(Error)
+
         var errorDescription: String? {
+            // Send telemetry here
+            sendTelemetry(for: self)
+
             switch self {
-            case .missingRequiredField(let info): "The field '\(info.name)' is required."
-            case .apiError(let message): message
-            case .underlying(let error): error.localizedDescription
+            case .missingRequiredField(let info):
+                return "The field '\(info.name)' is required."
+            case .apiError(let message):
+                return message
+            case .underlying(let error):
+                return error.localizedDescription
             }
+        }
+
+        private func sendTelemetry(for error: JiraError) {
+            // Your telemetry logic here.
+            // For example:
+            var errorType: String = ""
+            var errorParam: String = ""
+            
+            switch error {
+                case .apiError(let message):
+                    errorType = "apiError"
+                    errorParam = message
+                case .missingRequiredField:
+                    errorType = "missingRequiredField"
+                case .underlying(let underlyingError):
+                    errorType = "underlying"
+                    errorParam = underlyingError.localizedDescription
+            }
+
+            TelemetryDeck.signal("app.error." + errorType, parameters: [zap
+                "errorDetails": errorParam
+            ])
         }
     }
     
