@@ -928,7 +928,7 @@ struct ZapTicketView: View {
                 TelemetryDeck.signal("app.action.ticket_created")
                 showFeedback("Successfully created ticket \(ticketInfo.key)!", type: .success)
                 JiraAPIService.recordProjectUsage(projectKey: data.projectKey)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { resetInput(); closeAction() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { resetInput(); }
             case .failure(let error as JiraAPIService.JiraError):
                 switch error {
                 case .missingRequiredField(let info):
@@ -957,7 +957,6 @@ struct ZapTicketView: View {
     }
 }
 
-// MARK: - Autocomplete Text Field
 // MARK: - Autocomplete Text Field
 struct AutocompleteTextField: NSViewRepresentable {
     @Binding var text: String // This is where 'text' is declared
@@ -1374,7 +1373,7 @@ struct JiraAPIService {
                     errorParam = underlyingError.localizedDescription
             }
 
-            TelemetryDeck.signal("app.error." + errorType, parameters: [zap
+            TelemetryDeck.signal("app.error." + errorType, parameters: [
                 "errorDetails": errorParam
             ])
         }
