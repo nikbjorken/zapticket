@@ -11,6 +11,8 @@
 import SwiftUI
 import AppKit
 import Carbon // Needed for the permission-less global hotkey API
+import TelemetryDeck
+
 
 // A custom notification name for reliably opening the window.
 extension Notification.Name {
@@ -40,6 +42,12 @@ struct ZapTicketApp: App {
     // We use the AppDelegate to set up the global hotkey monitoring
     // as soon as the app finishes launching.
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    
+    init() {
+        let config = TelemetryDeck.Config(appID: "92D514C5-C116-42C9-BA56-829555C47178")
+        TelemetryDeck.initialize(config: config)
+        TelemetryDeck.signal("app.start")
+    }
     
     var body: some Scene {
         // This is a menu bar app, so its main scene is a MenuBarExtra.
@@ -74,6 +82,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // ADDED: Stored hotkey properties using AppStorage
     @AppStorage("hotkeyCarbonKeyCode") private var hotkeyCarbonKeyCode: Int = Int(kVK_Space)
     @AppStorage("hotkeyCarbonModifiers") private var hotkeyCarbonModifiers: Int = Int(cmdKey | shiftKey)
+    
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Create the window but keep it hidden initially.
@@ -170,6 +179,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 window.orderOut(nil)
             })
         } else {
+            TelemetryDeck.signal("app.invoked")
+            
             // MODIFIED: Post notification to clear input before showing the window.
             NotificationCenter.default.post(name: .clearAndFocusInput, object: nil)
             
@@ -913,6 +924,8 @@ struct ZapTicketView: View {
             switch result {
             case .success(let ticketInfo):
                 NSWorkspace.shared.open(ticketInfo.url)
+                
+                TelemetryDeck.signal("app.action.ticket_created")
                 showFeedback("Successfully created ticket \(ticketInfo.key)!", type: .success)
                 JiraAPIService.recordProjectUsage(projectKey: data.projectKey)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { resetInput(); closeAction() }
@@ -1036,6 +1049,8 @@ struct AutocompleteTextField: NSViewRepresentable {
                         DispatchQueue.main.async {
                             self.parent.onCommit()
                         }
+                        
+                        TelemetryDeck.signal("app.action.open_ticket")
                         return true
                     }
                 }
@@ -1053,6 +1068,8 @@ struct AutocompleteTextField: NSViewRepresentable {
                             DispatchQueue.main.async {
                                 self.parent.onCommit()
                             }
+                            
+                            TelemetryDeck.signal("app.action.project_search")
                             return true
                         }
                     }
@@ -1067,6 +1084,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                         DispatchQueue.main.async {
                             self.parent.onCommit()
                         }
+                        TelemetryDeck.signal("app.action.open_project")
                         return true
                     }
                 }
