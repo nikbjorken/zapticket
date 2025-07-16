@@ -1,4 +1,4 @@
-![ZapTicket Screenshot](assets/zapticket-heading.jpg)
+![ZapTicket Screenshot](assets/zapticket-heading.gif)
 
 ZapTicket is a macOS menu bar application designed to streamline the process of creating Jira tickets. It allows you to quickly create tickets using a global hotkey and a concise text input, minimizing interruptions to your workflow.
 
