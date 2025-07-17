@@ -734,118 +734,130 @@ struct ZapTicketView: View {
     
     @ViewBuilder
     private func missingFieldView(field: JiraAPIService.MissingFieldInfo) -> some View {
-        // NEW: Wrap content in a ZStack to layer background behind.
         ZStack(alignment: .topLeading) {
-            // 1. The background shape with corner radius and shadow
             RoundedRectangle(cornerRadius: 12)
-                .fill(Material.ultraThin) // Use the desired background material
+                .fill(Material.ultraThin)
                 .shadow(radius: 10)
 
-            // 2. The actual content of the view, layered on top
             VStack(alignment: .leading) {
                 Text("Required Field: \(field.name)")
                     .font(.headline)
                     .padding([.top, .horizontal])
 
                 if let allowedValues = field.schema.allowedValues, !allowedValues.isEmpty {
-                    // The search text field and its container
-                    HStack {
-                        Image(systemName: "magnifyingglass").foregroundColor(.secondary)
-                        SearchablePickerTextField(
-                            text: $missingFieldSearchText,
-                            onCommit: {
-                                if highlightedIndex >= 0 && highlightedIndex < filteredAllowedValues.count {
-                                    selectAndSubmit(value: filteredAllowedValues[highlightedIndex])
-                                }
-                            },
-                            onSelectNext: {
-                                if !filteredAllowedValues.isEmpty {
-                                    highlightedIndex = (highlightedIndex + 1) % filteredAllowedValues.count
-                                }
-                            },
-                            onSelectPrevious: {
-                                if !filteredAllowedValues.isEmpty {
-                                    highlightedIndex = (highlightedIndex - 1 + filteredAllowedValues.count) % filteredAllowedValues.count
-                                }
-                            }
-                        )
-                        .focused($isMissingFieldFocused)
-                        .onChange(of: missingFieldSearchText) { _, newValue in
-                            filteredAllowedValues = newValue.isEmpty ? allowedValues : allowedValues.filter {
-                                $0.displayName.lowercased().contains(newValue.lowercased())
-                            }
-                            highlightedIndex = 0 // Reset highlight when search text changes
-                        }
-                    }
-                    .padding(8)
-                    .background(Color.black.opacity(0.1))
-                    .cornerRadius(8)
-                    .padding(.horizontal)
-                    // Attach the dropdown as an overlay to this HStack
-                    .overlay(alignment: .topLeading) {
-                        if isMissingFieldFocused {
-                            ScrollViewReader { proxy in
-                                ScrollView {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        if !filteredAllowedValues.isEmpty {
-                                            ForEach(Array(filteredAllowedValues.enumerated()), id: \.element.id) { index, value in
-                                                Button(action: { selectAndSubmit(value: value) }) {
-                                                    Text(value.displayName)
-                                                        .padding(EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 8))
-                                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                                        .background(highlightedIndex == index ? Color.accentColor.opacity(0.8) : Color.clear)
-                                                        .foregroundColor(highlightedIndex == index ? .white : .primary)
-                                                        .cornerRadius(6)
-                                                }
-                                                .buttonStyle(.plain)
-                                                .id(value.id)
-                                            }
-                                        } else {
-                                            Text("No results found")
-                                                .foregroundColor(.secondary)
-                                                .frame(maxWidth: .infinity, alignment: .center)
-                                                .padding()
-                                        }
-                                    }
-                                    .padding(2)
-                                    .background(Material.regular)
-                                    .cornerRadius(8)
-                                    .shadow(radius: 5)
-                                }
-                                .frame(maxHeight: 250)
-                                .onChange(of: highlightedIndex) { _, newIndex in
-                                    if newIndex >= 0 && newIndex < filteredAllowedValues.count {
-                                        let selectedId = filteredAllowedValues[newIndex].id
-                                        withAnimation(.easeOut(duration: 0.1)) {
-                                            proxy.scrollTo(selectedId, anchor: .center)
-                                        }
-                                    }
-                                }
-                            }
-                            .padding(.top, 4)
-                            .offset(y: 45) // Adjust this value if needed
-                            .zIndex(1)
-                            .transition(.opacity.animation(.easeIn(duration: 0.1)))
-                        }
-                    } // End of overlay
+                    searchablePickerField(allowedValues: allowedValues)
                 } else {
-                    // This is for plain text input fields
-                    HStack {
-                        Image(systemName: "pencil.and.ellipsis.rectangle").foregroundColor(.secondary)
-                        TextField("Enter value for \(field.name)", text: $missingFieldValue, onCommit: handleRetrySubmit)
-                            .textFieldStyle(.plain)
-                            .font(.system(size: 22))
-                            .disabled(isLoading)
-                            .focused($isMissingFieldFocused)
-                    }
-                    .padding()
+                    plainTextInputField(fieldName: field.name)
                 }
-                Spacer() // Pushes content to the top
-            } // End of inner VStack (actual content)
-            .overlay(loadingOverlay) // Apply loadingOverlay to the content VStack
-        } // End of outer ZStack (missingFieldView)
-        // IMPORTANT: No .background, .cornerRadius, .shadow here on the ZStack itself.
-        // They are now on the RoundedRectangle inside the ZStack.
+
+                Spacer()
+            }
+            .overlay(loadingOverlay)
+        }
+    }
+    
+    @ViewBuilder
+    private func searchablePickerField(allowedValues: [JiraAPIService.AllowedValue]) -> some View {
+        HStack {
+            Image(systemName: "magnifyingglass").foregroundColor(.secondary)
+            SearchablePickerTextField(
+                text: $missingFieldSearchText,
+                onCommit: {
+                    if highlightedIndex >= 0 && highlightedIndex < filteredAllowedValues.count {
+                        selectAndSubmit(value: filteredAllowedValues[highlightedIndex])
+                    }
+                },
+                onSelectNext: {
+                    if !filteredAllowedValues.isEmpty {
+                        highlightedIndex = (highlightedIndex + 1) % filteredAllowedValues.count
+                    }
+                },
+                onSelectPrevious: {
+                    if !filteredAllowedValues.isEmpty {
+                        highlightedIndex = (highlightedIndex - 1 + filteredAllowedValues.count) % filteredAllowedValues.count
+                    }
+                }
+            )
+            .focused($isMissingFieldFocused)
+            .onChange(of: missingFieldSearchText) { _, newValue in
+                filteredAllowedValues = newValue.isEmpty
+                    ? allowedValues
+                    : allowedValues.filter {
+                        $0.displayName.lowercased().contains(newValue.lowercased())
+                    }
+                highlightedIndex = 0
+            }
+        }
+        .padding(8)
+        .background(Color.black.opacity(0.1))
+        .cornerRadius(8)
+        .padding(.horizontal)
+        .overlay(alignment: .topLeading) {
+            if isMissingFieldFocused {
+                allowedValuesDropdown()
+            }
+        }
+    }
+    
+    
+    @ViewBuilder
+    private func allowedValuesDropdown() -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    if !filteredAllowedValues.isEmpty {
+                        ForEach(Array(filteredAllowedValues.enumerated()), id: \.element.id) { index, value in
+                            Button(action: { selectAndSubmit(value: value) }) {
+                                Text(value.displayName)
+                                    .padding(.vertical, 6)
+                                    .padding(.horizontal, 8)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(highlightedIndex == index ? Color.accentColor.opacity(0.8) : Color.clear)
+                                    .foregroundColor(highlightedIndex == index ? .white : .primary)
+                                    .cornerRadius(6)
+                            }
+                            .buttonStyle(.plain)
+                            .id(value.id)
+                        }
+                    } else {
+                        Text("No results found")
+                            .foregroundColor(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding()
+                    }
+                }
+                .padding(2)
+                .background(Material.regular)
+                .cornerRadius(8)
+                .shadow(radius: 5)
+            }
+            .frame(maxHeight: 250)
+            .onChange(of: highlightedIndex) { _, newIndex in
+                if newIndex >= 0 && newIndex < filteredAllowedValues.count {
+                    let selectedId = filteredAllowedValues[newIndex].id
+                    withAnimation(.easeOut(duration: 0.1)) {
+                        proxy.scrollTo(selectedId, anchor: .center)
+                    }
+                }
+            }
+        }
+        .padding(.top, 4)
+        .offset(y: 45)
+        .zIndex(1)
+        .transition(.opacity.animation(.easeIn(duration: 0.1)))
+    }
+    
+    @ViewBuilder
+    private func plainTextInputField(fieldName: String) -> some View {
+        HStack {
+            Image(systemName: "pencil.and.ellipsis.rectangle").foregroundColor(.secondary)
+            TextField("Enter value for \(fieldName)", text: $missingFieldValue, onCommit: handleRetrySubmit)
+                .textFieldStyle(.plain)
+                .font(.system(size: 22))
+                .disabled(isLoading)
+                .focused($isMissingFieldFocused)
+        }
+        .padding()
     }
     
     @ViewBuilder
