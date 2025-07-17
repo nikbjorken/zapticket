@@ -582,6 +582,7 @@ struct ZapTicketView: View {
     // MODIFIED: Jira email and API token now loaded from Keychain
     @State private var jiraEmail: String = ""
     @State private var jiraApiToken: String = ""
+    
     @AppStorage("jiraDomain") private var jiraDomain: String = ""
     
     @Environment(\.colorScheme) var colorScheme
@@ -608,7 +609,9 @@ struct ZapTicketView: View {
         }
         .padding()
         
+        // ADDED: Set a minimum height for the window content
         .frame(minWidth: 600)
+                    
         .onReceive(NotificationCenter.default.publisher(for: .clearAndFocusInput)) { _ in
             self.resetInput()
             self.isInputFocused = true
@@ -686,6 +689,7 @@ struct ZapTicketView: View {
                 } else {
                     Image(systemName: "bolt.fill")
                         .font(.system(size: 20))
+                        .foregroundColor(isLoading ? .blue : .secondary) // Apply blue tint if loading, else secondary
                 }
             }
             .foregroundColor(.secondary)
@@ -730,15 +734,21 @@ struct ZapTicketView: View {
     
     @ViewBuilder
     private func missingFieldView(field: JiraAPIService.MissingFieldInfo) -> some View {
-        // MODIFIED: Restructured with a ZStack to prevent clipping of the suggestion list.
-        ZStack {
+        // NEW: Wrap content in a ZStack to layer background behind.
+        ZStack(alignment: .topLeading) {
+            // 1. The background shape with corner radius and shadow
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Material.ultraThin) // Use the desired background material
+                .shadow(radius: 10)
+
+            // 2. The actual content of the view, layered on top
             VStack(alignment: .leading) {
                 Text("Required Field: \(field.name)")
                     .font(.headline)
                     .padding([.top, .horizontal])
-                
+
                 if let allowedValues = field.schema.allowedValues, !allowedValues.isEmpty {
-                    // The search text field
+                    // The search text field and its container
                     HStack {
                         Image(systemName: "magnifyingglass").foregroundColor(.secondary)
                         SearchablePickerTextField(
@@ -764,69 +774,78 @@ struct ZapTicketView: View {
                             filteredAllowedValues = newValue.isEmpty ? allowedValues : allowedValues.filter {
                                 $0.displayName.lowercased().contains(newValue.lowercased())
                             }
-                            highlightedIndex = 0
+                            highlightedIndex = 0 // Reset highlight when search text changes
                         }
                     }
                     .padding(8)
                     .background(Color.black.opacity(0.1))
                     .cornerRadius(8)
                     .padding(.horizontal)
-                    
-                    // The dropdown list that appears when focused
-                    if isMissingFieldFocused {
-                        ScrollViewReader { proxy in
-                            ScrollView {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    if !filteredAllowedValues.isEmpty {
-                                        ForEach(Array(filteredAllowedValues.enumerated()), id: \.element.id) { index, value in
-                                            Button(action: { selectAndSubmit(value: value) }) {
-                                                Text(value.displayName)
-                                                    .padding(EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 8))
-                                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                                    .background(highlightedIndex == index ? Color.accentColor.opacity(0.8) : Color.clear)
-                                                    .foregroundColor(highlightedIndex == index ? .white : .primary)
-                                                    .cornerRadius(6)
+                    // Attach the dropdown as an overlay to this HStack
+                    .overlay(alignment: .topLeading) {
+                        if isMissingFieldFocused {
+                            ScrollViewReader { proxy in
+                                ScrollView {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        if !filteredAllowedValues.isEmpty {
+                                            ForEach(Array(filteredAllowedValues.enumerated()), id: \.element.id) { index, value in
+                                                Button(action: { selectAndSubmit(value: value) }) {
+                                                    Text(value.displayName)
+                                                        .padding(EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 8))
+                                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                                        .background(highlightedIndex == index ? Color.accentColor.opacity(0.8) : Color.clear)
+                                                        .foregroundColor(highlightedIndex == index ? .white : .primary)
+                                                        .cornerRadius(6)
+                                                }
+                                                .buttonStyle(.plain)
+                                                .id(value.id)
                                             }
-                                            .buttonStyle(.plain)
-                                            .id(value.id)
+                                        } else {
+                                            Text("No results found")
+                                                .foregroundColor(.secondary)
+                                                .frame(maxWidth: .infinity, alignment: .center)
+                                                .padding()
                                         }
-                                    } else {
-                                        Text("No results found")
-                                            .foregroundColor(.secondary)
-                                            .frame(maxWidth: .infinity, alignment: .center)
-                                            .padding()
+                                    }
+                                    .padding(2)
+                                    .background(Material.regular)
+                                    .cornerRadius(8)
+                                    .shadow(radius: 5)
+                                }
+                                .frame(maxHeight: 250)
+                                .onChange(of: highlightedIndex) { _, newIndex in
+                                    if newIndex >= 0 && newIndex < filteredAllowedValues.count {
+                                        let selectedId = filteredAllowedValues[newIndex].id
+                                        withAnimation(.easeOut(duration: 0.1)) {
+                                            proxy.scrollTo(selectedId, anchor: .center)
+                                        }
                                     }
                                 }
-                                .padding(2)
                             }
-                            .onChange(of: highlightedIndex) { _, newIndex in
-                                if newIndex >= 0 && newIndex < filteredAllowedValues.count {
-                                    let selectedId = filteredAllowedValues[newIndex].id
-                                    withAnimation(.easeOut(duration: 0.1)) {
-                                        proxy.scrollTo(selectedId, anchor: .center)
-                                    }
-                                }
-                            }
+                            .padding(.top, 4)
+                            .offset(y: 45) // Adjust this value if needed
+                            .zIndex(1)
+                            .transition(.opacity.animation(.easeIn(duration: 0.1)))
                         }
-                        .frame(maxHeight: 250) // Increased height for more visibility
-                        .padding([.horizontal, .bottom])
-                        .transition(.opacity.animation(.easeIn(duration: 0.1)))
-                    }
+                    } // End of overlay
                 } else {
                     // This is for plain text input fields
                     HStack {
                         Image(systemName: "pencil.and.ellipsis.rectangle").foregroundColor(.secondary)
                         TextField("Enter value for \(field.name)", text: $missingFieldValue, onCommit: handleRetrySubmit)
-                            .textFieldStyle(.plain).font(.system(size: 22)).disabled(isLoading).focused($isMissingFieldFocused)
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 22))
+                            .disabled(isLoading)
+                            .focused($isMissingFieldFocused)
                     }
                     .padding()
                 }
-            }
-        }
-        .background(Material.ultraThin)
-        .cornerRadius(12)
-        .shadow(radius: 10)
-        .overlay(loadingOverlay)
+                Spacer() // Pushes content to the top
+            } // End of inner VStack (actual content)
+            .overlay(loadingOverlay) // Apply loadingOverlay to the content VStack
+        } // End of outer ZStack (missingFieldView)
+        // IMPORTANT: No .background, .cornerRadius, .shadow here on the ZStack itself.
+        // They are now on the RoundedRectangle inside the ZStack.
     }
     
     @ViewBuilder
