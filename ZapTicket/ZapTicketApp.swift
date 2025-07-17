@@ -720,7 +720,9 @@ struct ZapTicketView: View {
                     jiraEmail: jiraEmail,
                     jiraApiToken: jiraApiToken,
                     jiraDomain: jiraDomain,
-                    onCommit: handleSubmit
+                    onCommit: { suppressFeedback in
+                        handleSubmit(suppressFeedback: suppressFeedback)
+                    }
                 )
                 .focused($isInputFocused)
             }
@@ -876,7 +878,7 @@ struct ZapTicketView: View {
         }
     }
     
-    private func handleSubmit() {
+    private func handleSubmit(suppressFeedback: Bool? = nil) {
         // ADDED: Check if the input is a Jira issue key. If so, the action was already
         // handled (opened in browser), so we exit gracefully without showing an error.
         let issueKeyPattern = #"^([A-Z0-9]+-\d+)$"#
@@ -886,7 +888,9 @@ struct ZapTicketView: View {
         }
         
         guard !inputText.isEmpty, let ticketData = JiraAPIService.parseInput(inputText) else {
-            showFeedback("Invalid format. Use: PROJECT type summary", type: .error)
+            if (suppressFeedback ?? false) {
+                showFeedback("Invalid format. Use: PROJECT type summary", type: .error)
+            }
             return
         }
         self.lastTicketData = ticketData
@@ -1007,7 +1011,7 @@ struct AutocompleteTextField: NSViewRepresentable {
     var jiraApiToken: String
     var jiraDomain: String
 
-    var onCommit: () -> Void
+    var onCommit: (_ suppressFeedback: Bool?) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -1077,7 +1081,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                     if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(parent.text.uppercased())") {
                         NSWorkspace.shared.open(url)
                         DispatchQueue.main.async {
-                            self.parent.onCommit()
+                            self.parent.onCommit(true)
                         }
                         
                         TelemetryDeck.signal("app.action.open_ticket")
@@ -1096,7 +1100,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                            let url = URL(string: "https://\(parent.jiraDomain)/issues/?jql=\(encodedJQL)") {
                             NSWorkspace.shared.open(url)
                             DispatchQueue.main.async {
-                                self.parent.onCommit()
+                                self.parent.onCommit(true)
                             }
                             
                             TelemetryDeck.signal("app.action.project_search")
@@ -1112,7 +1116,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                     if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(projectKey)") {
                         NSWorkspace.shared.open(url)
                         DispatchQueue.main.async {
-                            self.parent.onCommit()
+                            self.parent.onCommit(true)
                         }
                         TelemetryDeck.signal("app.action.open_project")
                         return true
@@ -1120,7 +1124,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                 }
 
                 // Fallback: If no special condition was met, proceed with the normal commit (ticket creation or missing fields).
-                parent.onCommit()
+                parent.onCommit(false)
                 return true
             }
 
