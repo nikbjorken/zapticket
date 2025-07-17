@@ -961,7 +961,7 @@ struct ZapTicketView: View {
                 NSWorkspace.shared.open(ticketInfo.url)
                 
                 TelemetryDeck.signal("app.action.ticket_created")
-                showFeedback("Successfully created ticket \(ticketInfo.key)!", type: .success)
+                //showFeedback("Successfully created ticket \(ticketInfo.key)!", type: .success)
                 JiraAPIService.recordProjectUsage(projectKey: data.projectKey)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { resetInput(); }
             case .failure(let error as JiraAPIService.JiraError):
