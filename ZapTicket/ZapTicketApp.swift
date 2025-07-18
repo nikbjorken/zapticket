@@ -888,7 +888,7 @@ struct ZapTicketView: View {
         }
         
         guard !inputText.isEmpty, let ticketData = JiraAPIService.parseInput(inputText) else {
-            if (suppressFeedback ?? false) {
+            if (!(suppressFeedback ?? false)) {
                 showFeedback("Invalid format. Use: PROJECT type summary", type: .error)
             }
             return
