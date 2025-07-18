@@ -1039,6 +1039,7 @@ struct AutocompleteTextField: NSViewRepresentable {
 
     class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: AutocompleteTextField
+        private var previousText: String = ""
 
         init(_ parent: AutocompleteTextField) {
             self.parent = parent
@@ -1047,10 +1048,17 @@ struct AutocompleteTextField: NSViewRepresentable {
         func controlTextDidChange(_ obj: Notification) {
             guard let textField = obj.object as? NSTextField else { return }
             var newText = textField.stringValue
+            
+            // If the user types a space when an auto complete suggestion
+            // is active, trigger the auto complete
+            if newText.hasSuffix(" ") && newText.count > previousText.count && !parent.suggestion.isEmpty {
+                newText = parent.suggestion + " "
+                textField.stringValue = newText
+            }
 
             // If the user types a hyphen after a project autocomplete,
             // remove the intervening space for easy issue key entry.
-            if newText.hasSuffix(" -") {
+            if newText.hasSuffix(" -") && newText.filter({ $0 == " " }).count < 2 {
                 newText = String(newText.dropLast(2)) + "-"
                 textField.stringValue = newText // Update the text field's value directly
             }
@@ -1058,6 +1066,8 @@ struct AutocompleteTextField: NSViewRepresentable {
             // Update the parent's text binding with the (potentially modified) newText.
             // This is crucial for bidirectional synchronization.
             parent.text = newText
+            
+            self.previousText = newText // Update previous text for the next change
             
             updateSuggestion(for: parent.text)
         }
@@ -1173,6 +1183,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                 let projectKey = String(parts[0])
 
                 let updateIssueTypeSuggestion = { (currentText: String) in
+                    print("STR IS: " + self.parent.text)
                     guard parts.count == 2 else {
                         self.parent.suggestion = ""
                         return
@@ -1293,16 +1304,7 @@ struct SearchablePickerTextField: NSViewRepresentable {
 }
 
 class CustomTextField: NSTextField {
-    override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if event.type == .keyDown && event.keyCode == 49 { // Space bar
-            if let fieldEditor = self.currentEditor() as? NSTextView {
-                if (delegate as? AutocompleteTextField.Coordinator)?.control(self, textView: fieldEditor, doCommandBy: #selector(NSResponder.insertNewline(_:))) == true {
-                    return true
-                }
-            }
-        }
-        return super.performKeyEquivalent(with: event)
-    }
+    
 }
 
 class ImageService {
