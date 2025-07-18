@@ -648,7 +648,7 @@ struct ZapTicketView: View {
                 }
             }
         }
-        .onChange(of: missingField) { _, newField in
+        .onChange(of: missingField) { newField in
             // Reset state when a new field prompt appears
             missingFieldSearchText = ""
             highlightedIndex = 0
@@ -781,7 +781,7 @@ struct ZapTicketView: View {
                 }
             )
             .focused($isMissingFieldFocused)
-            .onChange(of: missingFieldSearchText) { _, newValue in
+            .onChange(of: missingFieldSearchText) { newValue in
                 filteredAllowedValues = newValue.isEmpty
                     ? allowedValues
                     : allowedValues.filter {
@@ -834,7 +834,7 @@ struct ZapTicketView: View {
                 .shadow(radius: 5)
             }
             .frame(maxHeight: 250)
-            .onChange(of: highlightedIndex) { _, newIndex in
+            .onChange(of: highlightedIndex) { newIndex in
                 if newIndex >= 0 && newIndex < filteredAllowedValues.count {
                     let selectedId = filteredAllowedValues[newIndex].id
                     withAnimation(.easeOut(duration: 0.1)) {
