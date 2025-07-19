@@ -857,7 +857,7 @@ struct ZapTicketView: View {
         .padding()
         .background(Material.ultraThin)
         .cornerRadius(12)
-        .shadow(radius: 10)
+        .shadow(radius: 6, x: 0, y: 5)
         .overlay(loadingOverlay)
         .overlay(
             Group {
@@ -896,7 +896,7 @@ struct ZapTicketView: View {
                                 startPoint: UnitPoint(x: yellowAnimationProgress * 1.5 - 0.5, y: yellowAnimationProgress * 1.5 - 0.5),
                                 endPoint: UnitPoint(x: yellowAnimationProgress * 1.5 + 0.5, y: yellowAnimationProgress * 1.5 + 0.5)
                             ),
-                            lineWidth: 4
+                            lineWidth: 2
                         )
                         .opacity(isYellowAnimationActive ? 1.0 : 0.0)
                         .animation(.linear(duration: 0.5), value: yellowAnimationProgress)
@@ -1397,7 +1397,6 @@ struct AutocompleteTextField: NSViewRepresentable {
                 let projectKey = String(parts[0])
 
                 let updateIssueTypeSuggestion = { (currentText: String) in
-                    print("STR IS: " + self.parent.text)
                     guard parts.count == 2 else {
                         self.parent.suggestion = ""
                         return
