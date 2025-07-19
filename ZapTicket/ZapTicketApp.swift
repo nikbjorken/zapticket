@@ -591,6 +591,10 @@ struct ZapTicketView: View {
     
     enum FeedbackType { case info, success, error }
     
+    // NEW: State to control if the input should be a multiline TextEditor
+    @State private var useMultilineInput: Bool = false
+    @State private var didInputTypeChange: Bool = false
+    
     var body: some View {
         VStack {
             if let field = missingField {
@@ -648,6 +652,30 @@ struct ZapTicketView: View {
                 }
             }
         }
+        .onChange(of: inputText) { newText in
+            self.useMultilineInput = newText.count > 50 || newText.contains("\n")
+        }
+        .onChange(of: useMultilineInput) { newValue in
+            // If we've just switched TO multiline input (newValue is true)
+            if newValue { // If we've just switched TO multiline input
+                if let firstColonIndex = inputText.firstIndex(of: ":") {
+                    let prefix = inputText[...firstColonIndex] // Including the colon
+                    var suffix = inputText[inputText.index(after: firstColonIndex)...]
+
+                    // NEW: Trim leading spaces from the suffix
+                    suffix = suffix.drop(while: { $0.isWhitespace })
+
+                    // Insert a newline after the colon, with trimmed suffix
+                    inputText = String(prefix) + "\n" + String(suffix)
+                }
+            }
+
+            // Re-apply focus whenever useMultilineInput changes
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                self.isInputFocused = true
+            }
+            
+        }
         .onChange(of: missingField) { newField in
             // Reset state when a new field prompt appears
             missingFieldSearchText = ""
@@ -697,7 +725,8 @@ struct ZapTicketView: View {
             
             
             ZStack(alignment: .leading) {
-                if inputText.isEmpty {
+                // Placeholder and suggestion are always rendered behind the actual input
+                if inputText.isEmpty && !useMultilineInput {
                     Text("PROJECT Ticket type Summary: Description")
                         .font(.system(size: 22))
                         .foregroundColor(colorScheme == .dark ? Color.white.opacity(0.5) : Color.black.opacity(0.5))
@@ -711,20 +740,67 @@ struct ZapTicketView: View {
                     .padding(.leading, 1.5)
                     .allowsHitTesting(false)
                 
-                AutocompleteTextField(
-                    text: $inputText,
-                    suggestion: $suggestion,
-                    projects: $projects,
-                    issueTypes: $issueTypes,
-                    projectIcon: $projectIcon,
-                    jiraEmail: jiraEmail,
-                    jiraApiToken: jiraApiToken,
-                    jiraDomain: jiraDomain,
-                    onCommit: { suppressFeedback in
-                        handleSubmit(suppressFeedback: suppressFeedback)
+                // Conditional input field
+                if useMultilineInput {
+                    TransparentTextEditor(
+                        text: $inputText,
+                        font: .systemFont(ofSize: 22), // This is already correctly applied
+                        textColor: NSColor.labelColor, // Added for clarity, as it's a default
+                        onCommit: { handleSubmit(suppressFeedback: false) }, // <-- THIS WAS MISSING
+                        onTab: { // <-- THIS WAS MISSING
+                            if !suggestion.isEmpty {
+                                inputText = suggestion + " "
+                                suggestion = ""
+                            }
+                        }
+                    )
+                    .font(.system(size: 22))
+                    .frame(minHeight: 100, maxHeight: 150) // Adjust height as needed for 5 lines
+                    .focused($isInputFocused)
+                    .background(Color.clear)
+                    .padding(.vertical, 4) // Adjust padding for TextEditor
+                    .onChange(of: inputText) { newValue in
+                        // Ensure the onChange is handled for multiline as well
+                        AutocompleteTextField.Coordinator(
+                            AutocompleteTextField(
+                            text: $inputText,
+                            suggestion: $suggestion,
+                            projects: $projects,
+                            issueTypes: $issueTypes,
+                            projectIcon: $projectIcon,
+                            jiraEmail: jiraEmail,
+                            jiraApiToken: jiraApiToken,
+                            jiraDomain: jiraDomain,
+                            onCommit: handleSubmit
+                        )).controlTextDidChange(Notification(name: NSText.didChangeNotification, object: nil))
                     }
-                )
-                .focused($isInputFocused)
+                    // Handle Tab and Enter key for TextEditor
+                    .onExitCommand {
+                        handleSubmit(suppressFeedback: false) // On Enter
+                    }
+                    .onTabCommand {
+                        // If tab is pressed and there's a suggestion, complete it.
+                        if !suggestion.isEmpty {
+                            inputText = suggestion + " "
+                            suggestion = ""
+                        }
+                    }
+                } else {
+                    AutocompleteTextField(
+                        text: $inputText,
+                        suggestion: $suggestion,
+                        projects: $projects,
+                        issueTypes: $issueTypes,
+                        projectIcon: $projectIcon,
+                        jiraEmail: jiraEmail,
+                        jiraApiToken: jiraApiToken,
+                        jiraDomain: jiraDomain,
+                        onCommit: { suppressFeedback in
+                            handleSubmit(suppressFeedback: suppressFeedback)
+                        }
+                    )
+                    .focused($isInputFocused)
+                }
             }
         }
         .padding()
@@ -967,6 +1043,7 @@ struct ZapTicketView: View {
             case .failure(let error as JiraAPIService.JiraError):
                 switch error {
                 case .missingRequiredField(let info):
+                    self.useMultilineInput = false
                     self.missingField = nil
                     DispatchQueue.main.async {
                         self.missingField = info
@@ -988,7 +1065,47 @@ struct ZapTicketView: View {
     
     private func resetInput() {
         inputText = ""; missingField = nil; missingFieldValue = ""; lastTicketData = nil; collectedAdditionalFields = [:]; suggestion = ""; projectIcon = nil
+        self.useMultilineInput = false // Reset multiline state on clear
         self.isInputFocused = true
+    }
+}
+
+// NEW: Extension to handle TextEditor key commands
+extension View {
+    func onExitCommand(perform action: @escaping () -> Void) -> some View {
+        self.modifier(ExitCommandModifier(action: action))
+    }
+    
+    func onTabCommand(perform action: @escaping () -> Void) -> some View {
+        self.modifier(TabCommandModifier(action: action))
+    }
+}
+
+private struct ExitCommandModifier: ViewModifier {
+    let action: () -> Void
+    func body(content: Content) -> some View {
+        content
+            .background(
+                Button("") {
+                    action()
+                }
+                .keyboardShortcut(.return, modifiers: [])
+                .hidden()
+            )
+    }
+}
+
+private struct TabCommandModifier: ViewModifier {
+    let action: () -> Void
+    func body(content: Content) -> some View {
+        content
+            .background(
+                Button("") {
+                    action()
+                }
+                .keyboardShortcut(.tab, modifiers: [])
+                .hidden()
+            )
     }
 }
 
@@ -1073,15 +1190,16 @@ struct AutocompleteTextField: NSViewRepresentable {
         }
 
         func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
-            if commandSelector == #selector(NSResponder.insertTab(_:)) || commandSelector == #selector(NSResponder.insertNewline(_:)) {
+            if commandSelector == #selector(NSResponder.insertTab(_:)) {
                 if !parent.suggestion.isEmpty {
                     parent.text = parent.suggestion + " "
                     parent.suggestion = ""
                     updateSuggestion(for: parent.text)
                     return true
                 }
+                return false // Allow default tab behavior if no suggestion
             }
-
+            
             if commandSelector == #selector(NSResponder.insertNewline(_:)) {
                 // Check if the input is a valid Jira issue key (e.g., "PROJ-123").
                 let issueKeyPattern = #"^([A-Z0-9]+-\d+)$"#
