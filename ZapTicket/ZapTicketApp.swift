@@ -587,6 +587,17 @@ struct ZapTicketView: View {
     
     @Environment(\.colorScheme) var colorScheme
     
+    @State private var isAnimatingBorder: Bool = false // New state variable for animation
+    @State private var borderAnimationProgress: CGFloat = 0.0 // New state for progress
+    
+    @State private var isYellowAnimationActive: Bool = false
+    @State private var yellowAnimationProgress: CGFloat = 0.0
+    
+    // Computed property for dynamic glow color
+    private var currentGlowColor: Color {
+        isLoading ? .blue : .yellow
+    }
+    
     var closeAction: () -> Void
     
     enum FeedbackType { case info, success, error }
@@ -619,6 +630,7 @@ struct ZapTicketView: View {
         .onReceive(NotificationCenter.default.publisher(for: .clearAndFocusInput)) { _ in
             self.resetInput()
             self.isInputFocused = true
+            self.triggerYellowAnimation()
         }
         // NEW: Observe changes to Jira credentials from SettingsView
         .onReceive(NotificationCenter.default.publisher(for: .jiraCredentialsDidChange)) { _ in
@@ -631,8 +643,24 @@ struct ZapTicketView: View {
                 self.jiraApiToken = ""
             }
         }
+        .onChange(of: isLoading) { newValue in
+            if newValue { // If loading starts
+                self.isAnimatingBorder = true
+                self.borderAnimationProgress = 0.0 // <-- NEW: Reset progress to 0.0
+                withAnimation(.linear(duration: 1.0).repeatForever(autoreverses: false)) {
+                    self.borderAnimationProgress = 1.0 // Animate to 1.0 repeatedly
+                }
+            } else { // If loading stops
+                // Stop the animation and reset state
+                self.isAnimatingBorder = false
+                // Immediately set progress to 0 without animation to "snap" it back for next time
+                self.borderAnimationProgress = 0.0
+            }
+        }
         .onAppear {
             isInputFocused = true
+            self.triggerYellowAnimation()
+            
             // Load projects from cache immediately, then refresh in the background.
             self.projects = JiraAPIService.loadProjectsFromCache()
             
@@ -703,6 +731,29 @@ struct ZapTicketView: View {
                 .keyboardShortcut(.escape, modifiers: [])
                 .hidden()
         )
+    }
+    
+    private func triggerYellowAnimation() {
+        // Only run if not currently loading
+        guard !isLoading else { return }
+
+        yellowAnimationProgress = 0.0
+        isYellowAnimationActive = true
+
+        let sweepDuration: TimeInterval = 0.8 // Same duration as before
+
+        withAnimation(.linear(duration: sweepDuration)) {
+            yellowAnimationProgress = 1.0
+        }
+        
+        // Schedule the fade-out after the sweep animation completes
+        DispatchQueue.main.asyncAfter(deadline: .now() + sweepDuration) {
+            withAnimation(.easeOut(duration: 0.3)) {
+                isYellowAnimationActive = false
+            }
+            // Reset for next time
+            yellowAnimationProgress = 0.0
+        }
     }
     
     private var mainInputView: some View {
@@ -808,6 +859,51 @@ struct ZapTicketView: View {
         .cornerRadius(12)
         .shadow(radius: 10)
         .overlay(loadingOverlay)
+        .overlay(
+            Group {
+                if isAnimatingBorder { // This is for the blue loading glow
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(
+                            LinearGradient(
+                                gradient: Gradient(colors: [
+                                    .blue.opacity(0.0), // Always blue for loading
+                                    .blue.opacity(0.8),
+                                    .blue.opacity(0.0)
+                                ]),
+                                startPoint: UnitPoint(x: borderAnimationProgress * 1.5 - 0.5, y: borderAnimationProgress * 1.5 - 0.5),
+                                endPoint: UnitPoint(x: borderAnimationProgress * 1.5 + 0.5, y: borderAnimationProgress * 1.5 + 0.5)
+                            ),
+                            lineWidth: 2
+                        )
+                        .opacity(isAnimatingBorder ? 1.0 : 0.0)
+                        .animation(.linear(duration: 0.8), value: borderAnimationProgress)
+                        .animation(.easeOut(duration: 0.3), value: isAnimatingBorder)
+                }
+            }
+        )
+        // NEW: YELLOW GLOW OVERLAY FOR BORDER (controlled by isYellowAnimationActive)
+        .overlay(
+            Group {
+                if isYellowAnimationActive { // This is for the yellow initial glow
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(
+                            LinearGradient(
+                                gradient: Gradient(colors: [
+                                    .yellow.opacity(0.0), // Always yellow for initial glow
+                                    .yellow.opacity(0.8),
+                                    .yellow.opacity(0.0)
+                                ]),
+                                startPoint: UnitPoint(x: yellowAnimationProgress * 1.5 - 0.5, y: yellowAnimationProgress * 1.5 - 0.5),
+                                endPoint: UnitPoint(x: yellowAnimationProgress * 1.5 + 0.5, y: yellowAnimationProgress * 1.5 + 0.5)
+                            ),
+                            lineWidth: 4
+                        )
+                        .opacity(isYellowAnimationActive ? 1.0 : 0.0)
+                        .animation(.linear(duration: 0.5), value: yellowAnimationProgress)
+                        .animation(.easeOut(duration: 0.3), value: isYellowAnimationActive)
+                }
+            }
+        )
     }
     
     @ViewBuilder
