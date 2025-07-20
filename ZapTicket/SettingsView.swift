@@ -29,9 +29,15 @@ struct SettingsView: View {
     @State private var currentHotkeyString: String = "Cmd + Shift + Space" // Initial display
     
     func saveCredentials() {
-        let credentials = Credentials(email: jiraEmail, apiToken: jiraApiToken)
-        KeychainService.shared.save(credentials: credentials)
+        let creds = Credentials(email: jiraEmail, apiToken: jiraApiToken)
+        KeychainService.shared.save(credentials: creds)
         NotificationCenter.default.post(name: .jiraCredentialsDidChange, object: nil)
+        
+        jiraEmail = creds.email
+        jiraApiToken = creds.apiToken
+        
+        originalJiraEmail = creds.email
+        originalJiraApiToken = creds.apiToken
     }
     
     func loadCredentials() {
