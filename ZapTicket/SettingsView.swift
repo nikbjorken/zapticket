@@ -18,7 +18,6 @@ struct SettingsView: View {
     @State private var originalJiraApiToken: String = ""
     @State private var selectedProjectKey: String = ""
     
-    
     @AppStorage("jiraDomain") private var jiraDomain: String = ""
     @AppStorage("defaultProjectKey") var defaultProjectKey: String = ""
     
@@ -33,6 +32,20 @@ struct SettingsView: View {
         let credentials = Credentials(email: jiraEmail, apiToken: jiraApiToken)
         KeychainService.shared.save(credentials: credentials)
         NotificationCenter.default.post(name: .jiraCredentialsDidChange, object: nil)
+    }
+    
+    func loadCredentials() {
+        if !jiraEmail.isEmpty {
+            return
+        }
+        
+        if let creds = KeychainService.shared.loadCredentials() {
+            jiraEmail = creds.email
+            jiraApiToken = creds.apiToken
+            
+            originalJiraEmail = creds.email
+            originalJiraApiToken = creds.apiToken
+        }
     }
     
     var body: some View {
@@ -184,13 +197,7 @@ struct SettingsView: View {
                 modifiers: UInt32(hotkeyCarbonModifiers)
             )
             
-            if let creds = KeychainService.shared.loadCredentials() {
-                jiraEmail = creds.email
-                jiraApiToken = creds.apiToken
-                
-                originalJiraEmail = creds.email
-                originalJiraApiToken = creds.apiToken
-            }
+            loadCredentials()
             
             selectedProjectKey = defaultProjectKey
         }
