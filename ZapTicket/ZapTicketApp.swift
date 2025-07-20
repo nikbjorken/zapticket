@@ -239,6 +239,7 @@ struct ZapTicketView: View {
     @State private var feedbackMessage: String?
     @State private var feedbackType: FeedbackType = .info
     @State private var isLoading: Bool = false
+    @State private var isError: Bool = false
     @FocusState private var isInputFocused: Bool
     
     // State for handling missing fields.
@@ -276,7 +277,7 @@ struct ZapTicketView: View {
     
     // Computed property for dynamic glow color
     private var currentGlowColor: Color {
-        isLoading ? .blue : .yellow
+        isError ? .red : .blue
     }
     
     var closeAction: () -> Void
@@ -326,6 +327,20 @@ struct ZapTicketView: View {
         }
         .onChange(of: isLoading) { newValue in
             if newValue { // If loading starts
+                self.isAnimatingBorder = true
+                self.borderAnimationProgress = 0.0 // <-- NEW: Reset progress to 0.0
+                withAnimation(.linear(duration: 1.0).repeatForever(autoreverses: false)) {
+                    self.borderAnimationProgress = 1.0 // Animate to 1.0 repeatedly
+                }
+            } else { // If loading stops
+                // Stop the animation and reset state
+                self.isAnimatingBorder = false
+                // Immediately set progress to 0 without animation to "snap" it back for next time
+                self.borderAnimationProgress = 0.0
+            }
+        }
+        .onChange(of: isError) { newValue in
+            if newValue { // If error starts
                 self.isAnimatingBorder = true
                 self.borderAnimationProgress = 0.0 // <-- NEW: Reset progress to 0.0
                 withAnimation(.linear(duration: 1.0).repeatForever(autoreverses: false)) {
@@ -449,7 +464,7 @@ struct ZapTicketView: View {
                 } else {
                     Image(systemName: "bolt.fill")
                         .font(.system(size: 20))
-                        .foregroundColor(isLoading ? .blue : .secondary) // Apply blue tint if loading, else secondary
+                        .foregroundColor(.secondary) // Apply blue tint if loading, else secondary
                 }
             }
             .foregroundColor(.secondary)
@@ -547,9 +562,9 @@ struct ZapTicketView: View {
                         .stroke(
                             LinearGradient(
                                 gradient: Gradient(colors: [
-                                    .blue.opacity(0.0), // Always blue for loading
-                                    .blue.opacity(0.8),
-                                    .blue.opacity(0.0)
+                                    currentGlowColor.opacity(0.0), // Always blue for loading
+                                    currentGlowColor.opacity(0.8),
+                                    currentGlowColor.opacity(0.0)
                                 ]),
                                 startPoint: UnitPoint(x: borderAnimationProgress * 1.5 - 0.5, y: borderAnimationProgress * 1.5 - 0.5),
                                 endPoint: UnitPoint(x: borderAnimationProgress * 1.5 + 0.5, y: borderAnimationProgress * 1.5 + 0.5)
@@ -616,9 +631,9 @@ struct ZapTicketView: View {
                         .stroke(
                             LinearGradient(
                                 gradient: Gradient(colors: [
-                                    .blue.opacity(0.0), // Always blue for loading
-                                    .blue.opacity(0.8),
-                                    .blue.opacity(0.0)
+                                    currentGlowColor.opacity(0.0), // Always blue for loading
+                                    currentGlowColor.opacity(0.8),
+                                    currentGlowColor.opacity(0.0)
                                 ]),
                                 startPoint: UnitPoint(x: borderAnimationProgress * 1.5 - 0.5, y: borderAnimationProgress * 1.5 - 0.5),
                                 endPoint: UnitPoint(x: borderAnimationProgress * 1.5 + 0.5, y: borderAnimationProgress * 1.5 + 0.5)
@@ -860,6 +875,12 @@ struct ZapTicketView: View {
     private func showFeedback(_ message: String, type: FeedbackType) {
         self.feedbackMessage = message; self.feedbackType = type
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { if self.feedbackMessage == message { self.feedbackMessage = nil } }
+        
+        
+        isError = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            isError = false
+        }
     }
     
     private func resetInput() {
