@@ -928,6 +928,28 @@ struct ZapTicketView: View {
             }
             .overlay(loadingOverlay)
         }
+        .overlay(
+            Group {
+                if isAnimatingBorder { // This is for the blue loading glow
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(
+                            LinearGradient(
+                                gradient: Gradient(colors: [
+                                    .blue.opacity(0.0), // Always blue for loading
+                                    .blue.opacity(0.8),
+                                    .blue.opacity(0.0)
+                                ]),
+                                startPoint: UnitPoint(x: borderAnimationProgress * 1.5 - 0.5, y: borderAnimationProgress * 1.5 - 0.5),
+                                endPoint: UnitPoint(x: borderAnimationProgress * 1.5 + 0.5, y: borderAnimationProgress * 1.5 + 0.5)
+                            ),
+                            lineWidth: 2
+                        )
+                        .opacity(isAnimatingBorder ? 1.0 : 0.0)
+                        .animation(.linear(duration: 0.8), value: borderAnimationProgress)
+                        .animation(.easeOut(duration: 0.3), value: isAnimatingBorder)
+                }
+            }
+        )
     }
     
     @ViewBuilder
