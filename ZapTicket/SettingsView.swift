@@ -28,6 +28,8 @@ struct SettingsView: View {
     @State private var isRecordingHotkey: Bool = false
     @State private var currentHotkeyString: String = "Cmd + Shift + Space" // Initial display
     
+    @State private var showPopover = false
+    
     func saveCredentials() {
         let creds = Credentials(email: jiraEmail, apiToken: jiraApiToken)
         KeychainService.shared.save(credentials: creds)
@@ -149,21 +151,39 @@ struct SettingsView: View {
             
             Divider()
             
-            Text("ZapTicket remembers the projects you use most often to improve autocomplete suggestions. You can clear this memory at any time to reset the suggestions.")
-                .font(.caption)
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.leading)
-            
-            // NEW: Clear Suggestion Memory Button
-            Button("Clear autocomplete memory") {
-                @AppStorage("projectUsage") var projectUsageData: Data = Data()
-                // Set the projectUsageData back to an empty Data object to clear it
-                projectUsageData = Data()
-                // Optionally, you might want to show some feedback to the user
-                print("Project usage data cleared.")
+            VStack {
+                HStack() {
+                    Button("Clear autocomplete memory") {
+                        @AppStorage("projectUsage") var projectUsageData: Data = Data()
+                        // Set the projectUsageData back to an empty Data object to clear it
+                        projectUsageData = Data()
+                        // Optionally, you might want to show some feedback to the user
+                        print("Project usage data cleared.")
+                    }
+                    
+                    Button(action: {
+                        showPopover.toggle()
+                    }) {
+                        Image(systemName: "questionmark.circle")
+                            .font(.system(size: 14))
+                            .foregroundColor(.secondary)
+                    }
+                    .buttonStyle(.plain) // Prevents default button styling
+                    .popover(isPresented: $showPopover, arrowEdge: .bottom) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("ZapTicket remembers the projects you use most often to improve autocomplete suggestions. You can clear this memory at any time to reset the suggestions.")
+                                .font(.body)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding()
+                        .frame(width: 300)
+                    }
+                }
+                .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] } // optional tweak
+                .frame(maxWidth: .infinity, alignment: .center)
             }
-            .buttonStyle(.bordered) // Or .borderedProminent, depending on desired style
-            .frame(maxWidth: .infinity, alignment: .center)
+            .frame(maxWidth: .infinity)
             
             Divider()
             
