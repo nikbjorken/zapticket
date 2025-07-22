@@ -12,11 +12,11 @@ cp -r "$APP_DIR/$APP_NAME.app" .
 
 create-dmg \
   --volname "${APP_NAME} Installer" \
-  --background ../zapticketinstaller.png \
-  --window-size 500 300 \
+  --background ../zapticketinstaller-cloud2.png \
+  --window-size 500 380 \
   --icon-size 100 \
-  --icon "${APP_NAME}.app" 100 100 \
-  --app-drop-link 400 100 \
+  --icon "${APP_NAME}.app" 180 195 \
+  --app-drop-link 330 195 \
   "$DMG_PATH" \
   "$APP_NAME"
 
