@@ -189,7 +189,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             window.alphaValue = 0 // Start transparent
             window.makeKeyAndOrderFront(nil)
             NSAnimationContext.runAnimationGroup({ context in
-                context.duration = 0.2
+                context.duration = 0.1
                 window.animator().alphaValue = 1.0
             })
         }
@@ -340,7 +340,7 @@ struct ZapTicketView: View {
             }
         }
         .onChange(of: isError) { newValue in
-            if newValue { // If error starts
+            if newValue { // If loading starts
                 self.isAnimatingBorder = true
                 self.borderAnimationProgress = 0.0 // <-- NEW: Reset progress to 0.0
                 withAnimation(.linear(duration: 1.0).repeatForever(autoreverses: false)) {
