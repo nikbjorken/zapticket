@@ -879,17 +879,22 @@ struct ZapTicketView: View {
                 showFeedback("Error: \(error.localizedDescription)", type: .error)
             }
         }
-    }
+}
     
-    public func showFeedback(_ message: String, type: FeedbackType) {
+    private func showFeedback(_ message: String, type: FeedbackType) {
         self.feedbackMessage = message; self.feedbackType = type
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { if self.feedbackMessage == message { self.feedbackMessage = nil } }
         
-        
-        isError = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-            isError = false
+        if type == .error {
+            isError = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                isError = false
+            }
         }
+    }
+    
+    private func clearFeedback(_ message: String) {
+        self.showFeedback("", type: .info)
     }
     
     private func resetInput() {
