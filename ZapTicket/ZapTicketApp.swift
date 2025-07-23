@@ -452,6 +452,29 @@ struct ZapTicketView: View {
         }
     }
     
+    private var yellowGlowOverlay: some View {
+        Group {
+            if isYellowAnimationActive {
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(
+                        LinearGradient(
+                            gradient: Gradient(colors: [
+                                .yellow.opacity(0.0),
+                                .yellow.opacity(0.8),
+                                .yellow.opacity(0.0)
+                            ]),
+                            startPoint: UnitPoint(x: yellowAnimationProgress * 1.5 - 0.5, y: yellowAnimationProgress * 1.5 - 0.5),
+                            endPoint: UnitPoint(x: yellowAnimationProgress * 1.5 + 0.5, y: yellowAnimationProgress * 1.5 + 0.5)
+                        ),
+                        lineWidth: 2
+                    )
+                    .opacity(isYellowAnimationActive ? 1.0 : 0.0)
+                    .animation(.linear(duration: 0.5), value: yellowAnimationProgress)
+                    .animation(.easeOut(duration: 0.3), value: isYellowAnimationActive)
+            }
+        }
+    }
+    
     private var mainInputView: some View {
         HStack(spacing: 8) {
             Group {
@@ -508,8 +531,7 @@ struct ZapTicketView: View {
                     .padding(.vertical, 4) // Adjust padding for TextEditor
                     .onChange(of: inputText) { newValue in
                         // Ensure the onChange is handled for multiline as well
-                        AutocompleteTextField.Coordinator(
-                            AutocompleteTextField(
+                        let autocompleteFieldInstance = AutocompleteTextField(
                             text: $inputText,
                             suggestion: $suggestion,
                             projects: $projects,
@@ -518,8 +540,15 @@ struct ZapTicketView: View {
                             jiraEmail: jiraEmail,
                             jiraApiToken: jiraApiToken,
                             jiraDomain: jiraDomain,
-                            onCommit: handleSubmit
-                        )).controlTextDidChange(Notification(name: NSText.didChangeNotification, object: nil))
+                            onCommit: handleSubmit,
+                            showFeedbackAction: showFeedback // This passes it to the AutocompleteTextField instance
+                        )
+
+                        // Modify this line to pass 'showFeedbackAction' to the Coordinator's initializer
+                        AutocompleteTextField.Coordinator(
+                            autocompleteFieldInstance, // This is the 'parent' argument
+                            showFeedbackAction: showFeedback // ADD THIS ARGUMENT HERE
+                        ).controlTextDidChange(Notification(name: NSText.didChangeNotification, object: nil))
                     }
                     // Handle Tab and Enter key for TextEditor
                     .onExitCommand {
@@ -544,7 +573,8 @@ struct ZapTicketView: View {
                         jiraDomain: jiraDomain,
                         onCommit: { suppressFeedback in
                             handleSubmit(suppressFeedback: suppressFeedback)
-                        }
+                        },
+                        showFeedbackAction: showFeedback
                     )
                     .focused($isInputFocused)
                 }
@@ -578,28 +608,7 @@ struct ZapTicketView: View {
             }
         )
         // NEW: YELLOW GLOW OVERLAY FOR BORDER (controlled by isYellowAnimationActive)
-        .overlay(
-            Group {
-                if isYellowAnimationActive { // This is for the yellow initial glow
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(
-                            LinearGradient(
-                                gradient: Gradient(colors: [
-                                    .yellow.opacity(0.0), // Always yellow for initial glow
-                                    .yellow.opacity(0.8),
-                                    .yellow.opacity(0.0)
-                                ]),
-                                startPoint: UnitPoint(x: yellowAnimationProgress * 1.5 - 0.5, y: yellowAnimationProgress * 1.5 - 0.5),
-                                endPoint: UnitPoint(x: yellowAnimationProgress * 1.5 + 0.5, y: yellowAnimationProgress * 1.5 + 0.5)
-                            ),
-                            lineWidth: 2
-                        )
-                        .opacity(isYellowAnimationActive ? 1.0 : 0.0)
-                        .animation(.linear(duration: 0.5), value: yellowAnimationProgress)
-                        .animation(.easeOut(duration: 0.3), value: isYellowAnimationActive)
-                }
-            }
-        )
+        .overlay(yellowGlowOverlay)
     }
     
     @ViewBuilder
@@ -779,7 +788,7 @@ struct ZapTicketView: View {
         
         guard !inputText.isEmpty, let ticketData = JiraAPIService.parseInput(inputText) else {
             if (!(suppressFeedback ?? false)) {
-                showFeedback("Invalid format. Use: PROJECT type summary", type: .error)
+                //showFeedback("Invalid format. Use: PROJECT type summary", type: .error)
             }
             return
         }
@@ -872,7 +881,7 @@ struct ZapTicketView: View {
         }
     }
     
-    private func showFeedback(_ message: String, type: FeedbackType) {
+    public func showFeedback(_ message: String, type: FeedbackType) {
         self.feedbackMessage = message; self.feedbackType = type
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { if self.feedbackMessage == message { self.feedbackMessage = nil } }
         
@@ -949,9 +958,10 @@ struct AutocompleteTextField: NSViewRepresentable {
     var jiraDomain: String
 
     var onCommit: (_ suppressFeedback: Bool?) -> Void
+    var showFeedbackAction: (_ message: String, _ type: ZapTicketView.FeedbackType) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(self)
+        Coordinator(self, showFeedbackAction: showFeedbackAction)
     }
 
     func makeNSView(context: Context) -> CustomTextField {
@@ -977,9 +987,11 @@ struct AutocompleteTextField: NSViewRepresentable {
     class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: AutocompleteTextField
         private var previousText: String = ""
+        private var showFeedbackAction: (_ message: String, _ type: ZapTicketView.FeedbackType) -> Void
 
-        init(_ parent: AutocompleteTextField) {
+        init(_ parent: AutocompleteTextField, showFeedbackAction: @escaping (_ message: String, _ type: ZapTicketView.FeedbackType) -> Void) {
             self.parent = parent
+            self.showFeedbackAction = showFeedbackAction // STORE THE CLOSURE
         }
 
         func controlTextDidChange(_ obj: Notification) {
@@ -1021,6 +1033,14 @@ struct AutocompleteTextField: NSViewRepresentable {
             }
             
             if commandSelector == #selector(NSResponder.insertNewline(_:)) {
+                // If there is a suggestion to autocomplete, then autocomplete it
+                if !parent.suggestion.isEmpty {
+                    parent.text = parent.suggestion + " "
+                    parent.suggestion = ""
+                    updateSuggestion(for: parent.text)
+                    return true
+                }
+                
                 // Check if the input is a valid Jira issue key (e.g., "PROJ-123").
                 let issueKeyPattern = #"^([A-Z0-9]+-\d+)$"#
                 if let range = parent.text.range(of: issueKeyPattern, options: [.regularExpression, .caseInsensitive]),
@@ -1061,13 +1081,18 @@ struct AutocompleteTextField: NSViewRepresentable {
                 let parts = parent.text.split(separator: " ", omittingEmptySubsequences: true)
                 if parts.count == 1 && parent.suggestion.isEmpty {
                     let projectKey = String(parts[0])
-                    if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(projectKey)") {
-                        NSWorkspace.shared.open(url)
-                        DispatchQueue.main.async {
-                            self.parent.onCommit(true)
+                    
+                    if self.parent.projects.contains(where: { $0.key == projectKey }) {
+                        if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(projectKey)") {
+                            NSWorkspace.shared.open(url)
+                            DispatchQueue.main.async {
+                                self.parent.onCommit(true)
+                            }
+                            TelemetryDeck.signal("app.action.open_project")
+                            return true
                         }
-                        TelemetryDeck.signal("app.action.open_project")
-                        return true
+                    } else {
+                        self.showFeedbackAction(projectKey + " not found among your Jira projects", .error)
                     }
                 }
 
