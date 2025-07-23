@@ -98,23 +98,13 @@ struct SettingsView: View {
             VStack(alignment: .leading) {
                 Text("Global Hotkey").fontWeight(.semibold)
                 HStack {
-                    Text("Current:")
                     // Display the current hotkey combination
-                    Text(currentHotkeyString)
-                        .font(.headline)
-                        .padding(.vertical, 4)
-                        .padding(.horizontal, 8)
-                        .background(Material.ultraThin)
-                        .cornerRadius(5)
+                    HotkeyDisplayView(hotkeyString: currentHotkeyString)
                     
                     Spacer()
                     
                     Button(action: {
                         isRecordingHotkey.toggle()
-                        if isRecordingHotkey {
-                            // Clear display when starting recording to indicate user input is expected
-                            currentHotkeyString = "Press desired hotkey..."
-                        }
                     }) {
                         Text(isRecordingHotkey ? "Stop Recording" : "Change")
                     }
@@ -137,7 +127,7 @@ struct SettingsView: View {
                     )
                     // Make it cover the entire settings view to capture all key presses
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.black.opacity(0.3).ignoresSafeArea()) // Dim background
+                    //.background(Color.black.opacity(0.3).ignoresSafeArea()) // Dim background
                     .onAppear {
                         // Initialize with current stored value when the recorder appears
                         self.currentHotkeyString = hotkeyString(
@@ -358,4 +348,67 @@ class NSHotkeyMonitorView: NSView {
     
     // This property must return true for the view to accept first responder status
     override var acceptsFirstResponder: Bool { true }
+}
+
+
+// MARK: - HotkeyDisplayView
+struct HotkeyDisplayView: View {
+    let hotkeyString: String
+
+    var body: some View {
+        HStack(spacing: 5) { // Reduced spacing to make the + signs look better
+            // Split the hotkey string by " + " to get individual components
+            let components = hotkeyString.components(separatedBy: " + ")
+
+            ForEach(components, id: \.self) { component in
+                if component != components.first {
+                    // Add a plus sign between components, but not before the first one
+                    Text("+")
+                        .font(.system(size: 16, weight: .bold)) // Make the plus sign bolder
+                        .foregroundColor(.secondary)
+                }
+
+                HotkeyButton(label: component)
+            }
+        }
+    }
+}
+
+// MARK: - HotkeyButton (Helper View)
+struct HotkeyButton: View {
+    let label: String
+
+    var body: some View {
+        Group {
+            switch label {
+            case "Cmd":
+                Image(systemName: "command")
+                    .font(.system(size: 14, weight: .semibold))
+            case "Shift":
+                Image(systemName: "shift")
+                    .font(.system(size: 14, weight: .semibold))
+            case "Option":
+                Image(systemName: "option")
+                    .font(.system(size: 14, weight: .semibold))
+            case "Control":
+                Image(systemName: "control")
+                    .font(.system(size: 14, weight: .semibold))
+            case "Space": // For the space key, you might just want text or a custom icon
+                Text("Space")
+                    .font(.system(size: 14, weight: .semibold))
+            default:
+                // For other keys (e.g., 'A', '1', '3'), display the text
+                Text(label)
+                    .font(.system(size: 14, weight: .semibold))
+            }
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .background(Material.ultraThin)
+        .cornerRadius(6) // Slightly increased corner radius for a softer look
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .stroke(Color.gray.opacity(0.3), lineWidth: 1) // Add a subtle border
+        )
+    }
 }
