@@ -17,6 +17,8 @@ struct SettingsView: View {
     @State private var originalJiraEmail: String = ""
     @State private var originalJiraApiToken: String = ""
     @State private var selectedProjectKey: String = ""
+    @State private var checkmarkTrimEnd: CGFloat = 0.0
+
     
     @AppStorage("jiraDomain") private var jiraDomain: String = ""
     @AppStorage("defaultProjectKey") var defaultProjectKey: String = ""
@@ -29,6 +31,18 @@ struct SettingsView: View {
     @State private var currentHotkeyString: String = "Cmd + Shift + Space" // Initial display
     
     @State private var showPopover = false
+    
+    struct CheckmarkShape: Shape {
+        func path(in rect: CGRect) -> Path {
+            var path = Path()
+            // Define the path for your checkmark here
+            // Example points for a simple checkmark:
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.midX * 0.7, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            return path
+        }
+    }
     
     func saveCredentials() {
         let creds = Credentials(email: jiraEmail, apiToken: jiraApiToken)
@@ -149,7 +163,17 @@ struct SettingsView: View {
                         projectUsageData = Data()
                         // Optionally, you might want to show some feedback to the user
                         print("Project usage data cleared.")
+
+                        checkmarkTrimEnd = 0.0 // Reset before animating
+                        withAnimation(.easeOut(duration: 0.5)) {
+                            checkmarkTrimEnd = 1.0 // Animate the drawing
+                        }
+                        
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8 + 0.5) { // 1.3 seconds total delay
+                                checkmarkTrimEnd = 0.0 // Reset the trim to "undraw" the checkmark
+                            }
                     }
+                    .padding(.leading, 10)
                     
                     Button(action: {
                         showPopover.toggle()
@@ -169,6 +193,12 @@ struct SettingsView: View {
                         .padding()
                         .frame(width: 300)
                     }
+                    
+                    CheckmarkShape()
+                        .trim(from: 0, to: checkmarkTrimEnd)
+                        .stroke(Color.green, lineWidth: 2)
+                        .frame(width: 10, height: 10) // Adjust size as needed
+                        .opacity(checkmarkTrimEnd > 0 ? 1 : 0) // Hide when not animating
                 }
                 .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] } // optional tweak
                 .frame(maxWidth: .infinity, alignment: .center)
