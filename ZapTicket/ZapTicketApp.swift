@@ -1027,6 +1027,38 @@ struct AutocompleteTextField: NSViewRepresentable {
                 textField.stringValue = newText // Update the text field's value directly
             }
             
+            // Ensure space before "?" if it's not the first character and no space precedes it
+            if let index = newText.firstIndex(of: "?"),
+               index != newText.startIndex,
+               !newText.contains(" ") {
+                let prevIndex = newText.index(before: index)
+                if newText[prevIndex] != " " {
+                     
+                    if newText.count > previousText.count && !parent.suggestion.isEmpty {
+                        newText = parent.suggestion + " ? "
+                        textField.stringValue = newText
+                    } else {
+                        newText.insert(" ", at: index)
+                        newText = newText + " "
+                        textField.stringValue = newText
+                    }
+                }
+            }
+            
+            let pattern = #"(\w+)\s\?"#
+            if let regex = try? NSRegularExpression(pattern: pattern, options: []) {
+                let range = NSRange(location: 0, length: newText.utf16.count)
+                if let match = regex.firstMatch(in: newText, options: [], range: range) {
+                    // Check if there's already a space after the "?"
+                    let questionMarkRange = match.range(at: 0)
+                    let endIndex = newText.index(newText.startIndex, offsetBy: questionMarkRange.upperBound)
+                    if endIndex < newText.endIndex && newText[endIndex] != " " {
+                        newText.insert(" ", at: endIndex)
+                        textField.stringValue = newText
+                    }
+                }
+            }
+            
             // Update the parent's text binding with the (potentially modified) newText.
             // This is crucial for bidirectional synchronization.
             parent.text = newText
@@ -1078,17 +1110,24 @@ struct AutocompleteTextField: NSViewRepresentable {
                     let searchQuery = String(parent.text[parent.text.index(after: questionMarkIndex)...]).trimmingCharacters(in: .whitespacesAndNewlines)
 
                     if !projectKey.isEmpty && !searchQuery.isEmpty {
-                        let jqlQuery = "project = \"\(projectKey)\" AND text ~ \"\(searchQuery)\""
-                        if let encodedJQL = jqlQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-                           let url = URL(string: "https://\(parent.jiraDomain)/issues/?jql=\(encodedJQL)") {
-                            NSWorkspace.shared.open(url)
-                            DispatchQueue.main.async {
-                                self.parent.onCommit(true)
+                        
+                        if self.parent.projects.contains(where: { $0.key == projectKey }) {
+                            let jqlQuery = "project = \"\(projectKey)\" AND text ~ \"\(searchQuery)\""
+                            if let encodedJQL = jqlQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                               let url = URL(string: "https://\(parent.jiraDomain)/issues/?jql=\(encodedJQL)") {
+                                NSWorkspace.shared.open(url)
+                                DispatchQueue.main.async {
+                                    self.parent.onCommit(true)
+                                }
+                                
+                                TelemetryDeck.signal("app.action.project_search")
+                                return true
                             }
-                            
-                            TelemetryDeck.signal("app.action.project_search")
-                            return true
+                        } else {
+                            self.showFeedbackAction(projectKey + " was not found among your Jira projects", .error)
                         }
+                        
+                        
                     }
                 }
 
@@ -1107,7 +1146,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                             return true
                         }
                     } else {
-                        self.showFeedbackAction(projectKey + " not found among your Jira projects", .error)
+                        self.showFeedbackAction(projectKey + " was not found among your Jira projects", .error)
                     }
                 }
 
