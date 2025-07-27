@@ -1125,6 +1125,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                             }
                         } else {
                             self.showFeedbackAction(projectKey + " was not found among your Jira projects", .error)
+                            return false
                         }
                         
                         
