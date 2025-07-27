@@ -298,8 +298,13 @@ struct ZapTicketView: View {
             
             if let message = feedbackMessage {
                 Text(message)
-                    .font(.caption)
+                    .font(.footnote)
+                    .fontWeight(.medium)
                     .foregroundColor(feedbackColor)
+                    .padding(10)
+                    .background(.bar)
+                    .cornerRadius(6)
+                    .shadow(color: .black.opacity(0.6), radius: 2, x: 0, y: 1)
                     .padding(.top, 4)
                     .transition(.opacity)
             }
@@ -378,6 +383,9 @@ struct ZapTicketView: View {
         }
         .onChange(of: inputText) { newText in
             self.useMultilineInput = newText.count > 50 || newText.contains("\n")
+            if newText.isEmpty {
+               self.feedbackMessage = nil
+           }
         }
         .onChange(of: useMultilineInput) { newValue in
             // If we've just switched TO multiline input (newValue is true)
@@ -581,7 +589,7 @@ struct ZapTicketView: View {
             }
         }
         .padding()
-        .background(Material.ultraThin)
+        .background(Material.bar)
         .cornerRadius(12)
         .shadow(radius: 6, x: 0, y: 5)
         .overlay(loadingOverlay)
@@ -615,7 +623,7 @@ struct ZapTicketView: View {
     private func missingFieldView(field: JiraAPIService.MissingFieldInfo) -> some View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 12)
-                .fill(Material.ultraThin)
+                .fill(Material.bar)
                 .shadow(radius: 10)
 
             VStack(alignment: .leading) {
@@ -901,6 +909,8 @@ struct ZapTicketView: View {
         inputText = ""; missingField = nil; missingFieldValue = ""; lastTicketData = nil; collectedAdditionalFields = [:]; suggestion = ""; projectIcon = nil
         self.useMultilineInput = false // Reset multiline state on clear
         self.isInputFocused = true
+        self.feedbackMessage = nil
+        self.feedbackType = .info
     }
 }
 
