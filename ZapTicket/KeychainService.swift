@@ -13,6 +13,8 @@ class KeychainService {
     private let serviceIdentifier = "com.zapticket.jiraCredentials"
     private let keychainAccountKey = "jiraCredentials" // Single key for the credential blob
     
+    private var cachedCredentials : Credentials? = nil
+    
     private let authContext: LAContext = {
         let context = LAContext()
         context.localizedReason = "To access your Jira credentials"
@@ -24,6 +26,8 @@ class KeychainService {
     
     @discardableResult
     func save(credentials: Credentials) -> OSStatus {
+        self.cachedCredentials = credentials
+        
         guard let data = try? JSONEncoder().encode(credentials) else {
             print("KeychainService: Failed to encode credentials")
             return errSecParam
@@ -77,6 +81,10 @@ class KeychainService {
     }
     
     func loadCredentials() -> Credentials? {
+        if cachedCredentials != nil {
+            return cachedCredentials
+        }
+        
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceIdentifier,
@@ -94,6 +102,7 @@ class KeychainService {
                 do {
                     let credentials = try JSONDecoder().decode(Credentials.self, from: data)
                     print("KeychainService: Successfully loaded credentials.")
+                    self.cachedCredentials = credentials
                     return credentials
                 } catch {
                     print("KeychainService: Failed to decode credentials: \(error)")
