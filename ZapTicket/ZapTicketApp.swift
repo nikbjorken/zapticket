@@ -29,7 +29,7 @@ extension Bundle {
     var appVersion: String {
         return infoDictionary?["CFBundleShortVersionString"] as? String ?? "N/A"
     }
-
+    
     var appBuild: String {
         return infoDictionary?["CFBundleVersion"] as? String ?? "N/A"
     }
@@ -76,6 +76,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // ADDED: Reference to the event handler itself, so it can be removed.
     private var eventHandlerRef: EventHandlerRef?
     
+    private var preferencesWindow: NSWindow? // To keep a reference to the preferences window
+
+    
     // This window will hold our main UI.
     var zapTicketWindow: NSWindow?
     
@@ -99,6 +102,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // ADDED: Observer for hotkey changes from SettingsView
         NotificationCenter.default.addObserver(self, selector: #selector(handleHotkeyDidChange), name: .hotkeyDidChange, object: nil)
+        
+        // Register for the hotkey change notification
+        NotificationCenter.default.addObserver(self, selector: #selector(registerHotkey), name: .hotkeyDidChange, object: nil)
     }
     
     private func setupZapTicketWindow() {
@@ -128,7 +134,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         self.zapTicketWindow = window
     }
     
-    private func registerHotkey() {
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // If there are no visible windows or we want to ensure it always toggles,
+        // post the same notification as the hotkey.
+        // The 'flag' parameter indicates if the app already has visible windows.
+        // You might want to always toggle, or only toggle if no windows are visible.
+        // For dock icon click, usually you want to bring it to front/toggle.
+
+        NotificationCenter.default.post(name: .toggleZapTicketWindow, object: nil)
+        
+        // Return true to indicate that the application handled the reopen event
+        // and doesn't need the system to perform default actions (like bringing all windows to front).
+        return true
+    }
+    
+    @objc private func registerHotkey() {
         // Unregister any existing hotkey first before registering a new one
         if let existingHotKeyRef = self.hotKeyRef {
             UnregisterEventHotKey(existingHotKeyRef)
@@ -313,7 +333,7 @@ struct ZapTicketView: View {
         
         // ADDED: Set a minimum height for the window content
         .frame(minWidth: 600)
-                    
+        
         .onReceive(NotificationCenter.default.publisher(for: .clearAndFocusInput)) { _ in
             self.resetInput()
             self.isInputFocused = true
@@ -384,8 +404,8 @@ struct ZapTicketView: View {
         .onChange(of: inputText) { newText in
             self.useMultilineInput = newText.count > 50 || newText.contains("\n")
             if newText.isEmpty {
-               self.feedbackMessage = nil
-           }
+                self.feedbackMessage = nil
+            }
         }
         .onChange(of: useMultilineInput) { newValue in
             // If we've just switched TO multiline input (newValue is true)
@@ -393,15 +413,15 @@ struct ZapTicketView: View {
                 if let firstColonIndex = inputText.firstIndex(of: ":") {
                     let prefix = inputText[...firstColonIndex] // Including the colon
                     var suffix = inputText[inputText.index(after: firstColonIndex)...]
-
+                    
                     // NEW: Trim leading spaces from the suffix
                     suffix = suffix.drop(while: { $0.isWhitespace })
-
+                    
                     // Insert a newline after the colon, with trimmed suffix
                     inputText = String(prefix) + "\n" + String(suffix)
                 }
             }
-
+            
             // Re-apply focus whenever useMultilineInput changes
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 self.isInputFocused = true
@@ -440,12 +460,12 @@ struct ZapTicketView: View {
     private func triggerYellowAnimation() {
         // Only run if not currently loading
         guard !isLoading else { return }
-
+        
         yellowAnimationProgress = 0.0
         isYellowAnimationActive = true
-
+        
         let sweepDuration: TimeInterval = 0.8 // Same duration as before
-
+        
         withAnimation(.linear(duration: sweepDuration)) {
             yellowAnimationProgress = 1.0
         }
@@ -551,7 +571,7 @@ struct ZapTicketView: View {
                             onCommit: handleSubmit,
                             showFeedbackAction: showFeedback // This passes it to the AutocompleteTextField instance
                         )
-
+                        
                         // Modify this line to pass 'showFeedbackAction' to the Coordinator's initializer
                         AutocompleteTextField.Coordinator(
                             autocompleteFieldInstance, // This is the 'parent' argument
@@ -625,18 +645,18 @@ struct ZapTicketView: View {
             RoundedRectangle(cornerRadius: 12)
                 .fill(Material.bar)
                 .shadow(radius: 10)
-
+            
             VStack(alignment: .leading) {
                 Text("Required Field: \(field.name)")
                     .font(.headline)
                     .padding([.top, .horizontal])
-
+                
                 if let allowedValues = field.schema.allowedValues, !allowedValues.isEmpty {
                     searchablePickerField(allowedValues: allowedValues)
                 } else {
                     plainTextInputField(fieldName: field.name)
                 }
-
+                
                 Spacer()
             }
             .overlay(loadingOverlay)
@@ -690,10 +710,10 @@ struct ZapTicketView: View {
             .focused($isMissingFieldFocused)
             .onChange(of: missingFieldSearchText) { newValue in
                 filteredAllowedValues = newValue.isEmpty
-                    ? allowedValues
-                    : allowedValues.filter {
-                        $0.displayName.lowercased().contains(newValue.lowercased())
-                    }
+                ? allowedValues
+                : allowedValues.filter {
+                    $0.displayName.lowercased().contains(newValue.lowercased())
+                }
                 highlightedIndex = 0
             }
         }
@@ -887,7 +907,7 @@ struct ZapTicketView: View {
                 showFeedback("Error: \(error.localizedDescription)", type: .error)
             }
         }
-}
+    }
     
     private func showFeedback(_ message: String, type: FeedbackType) {
         self.feedbackMessage = message; self.feedbackType = type
@@ -933,8 +953,8 @@ private struct ExitCommandModifier: ViewModifier {
                 Button("") {
                     action()
                 }
-                .keyboardShortcut(.return, modifiers: [])
-                .hidden()
+                    .keyboardShortcut(.return, modifiers: [])
+                    .hidden()
             )
     }
 }
@@ -947,8 +967,8 @@ private struct TabCommandModifier: ViewModifier {
                 Button("") {
                     action()
                 }
-                .keyboardShortcut(.tab, modifiers: [])
-                .hidden()
+                    .keyboardShortcut(.tab, modifiers: [])
+                    .hidden()
             )
     }
 }
@@ -960,7 +980,7 @@ struct AutocompleteTextField: NSViewRepresentable {
     @Binding var projects: [JiraAPIService.JiraProject]
     @Binding var issueTypes: [JiraAPIService.AllowedValue]
     @Binding var projectIcon: NSImage?
-
+    
     
     struct UserProjectDefaults: Codable, Identifiable, Hashable {
         var id = UUID() // For Identifiable conformance
@@ -971,14 +991,14 @@ struct AutocompleteTextField: NSViewRepresentable {
     var jiraEmail: String
     var jiraApiToken: String
     var jiraDomain: String
-
+    
     var onCommit: (_ suppressFeedback: Bool?) -> Void
     var showFeedbackAction: (_ message: String, _ type: ZapTicketView.FeedbackType) -> Void
-
+    
     func makeCoordinator() -> Coordinator {
         Coordinator(self, showFeedbackAction: showFeedbackAction)
     }
-
+    
     func makeNSView(context: Context) -> CustomTextField {
         let textField = CustomTextField(frame: .zero)
         textField.delegate = context.coordinator
@@ -989,7 +1009,7 @@ struct AutocompleteTextField: NSViewRepresentable {
         textField.textColor = .labelColor
         return textField
     }
-
+    
     func updateNSView(_ nsView: CustomTextField, context: Context) {
         // Ensure the NSTextField's stringValue is in sync with the SwiftUI binding.
         // This handles cases where 'text' is updated programmatically (e.g., from AppStorage).
@@ -998,17 +1018,17 @@ struct AutocompleteTextField: NSViewRepresentable {
         }
         context.coordinator.parent = self
     }
-
+    
     class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: AutocompleteTextField
         private var previousText: String = ""
         private var showFeedbackAction: (_ message: String, _ type: ZapTicketView.FeedbackType) -> Void
-
+        
         init(_ parent: AutocompleteTextField, showFeedbackAction: @escaping (_ message: String, _ type: ZapTicketView.FeedbackType) -> Void) {
             self.parent = parent
             self.showFeedbackAction = showFeedbackAction // STORE THE CLOSURE
         }
-
+        
         func controlTextDidChange(_ obj: Notification) {
             guard let textField = obj.object as? NSTextField else { return }
             var newText = textField.stringValue
@@ -1019,7 +1039,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                 newText = parent.suggestion + " "
                 textField.stringValue = newText
             }
-
+            
             // If the user types a hyphen after a project autocomplete,
             // remove the intervening space for easy issue key entry.
             if newText.hasSuffix(" -") && newText.filter({ $0 == " " }).count < 2 {
@@ -1033,7 +1053,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                !newText.contains(" ") {
                 let prevIndex = newText.index(before: index)
                 if newText[prevIndex] != " " {
-                     
+                    
                     if newText.count > previousText.count && !parent.suggestion.isEmpty {
                         newText = parent.suggestion + " ? "
                         textField.stringValue = newText
@@ -1067,7 +1087,7 @@ struct AutocompleteTextField: NSViewRepresentable {
             
             updateSuggestion(for: parent.text)
         }
-
+        
         func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
             if commandSelector == #selector(NSResponder.insertTab(_:)) {
                 if !parent.suggestion.isEmpty {
@@ -1092,7 +1112,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                 let issueKeyPattern = #"^([A-Z0-9]+-\d+)$"#
                 if let range = parent.text.range(of: issueKeyPattern, options: [.regularExpression, .caseInsensitive]),
                    parent.text[range].uppercased() == parent.text.uppercased() {
-
+                    
                     if let url = URL(string: "https://\(parent.jiraDomain)/browse/\(parent.text.uppercased())") {
                         NSWorkspace.shared.open(url)
                         DispatchQueue.main.async {
@@ -1103,12 +1123,12 @@ struct AutocompleteTextField: NSViewRepresentable {
                         return true
                     }
                 }
-
+                
                 // Check for search query (e.g., "PROJECT ? my search query")
                 if let questionMarkIndex = parent.text.firstIndex(of: "?") {
                     let projectKey = String(parent.text[..<questionMarkIndex]).trimmingCharacters(in: .whitespacesAndNewlines)
                     let searchQuery = String(parent.text[parent.text.index(after: questionMarkIndex)...]).trimmingCharacters(in: .whitespacesAndNewlines)
-
+                    
                     if !projectKey.isEmpty && !searchQuery.isEmpty {
                         
                         if self.parent.projects.contains(where: { $0.key == projectKey }) {
@@ -1131,7 +1151,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                         
                     }
                 }
-
+                
                 // If only the project key is entered (and no search query was detected), open the project page.
                 let parts = parent.text.split(separator: " ", omittingEmptySubsequences: true)
                 if parts.count == 1 && parent.suggestion.isEmpty {
@@ -1150,18 +1170,18 @@ struct AutocompleteTextField: NSViewRepresentable {
                         self.showFeedbackAction(projectKey + " was not found among your Jira projects", .error)
                     }
                 }
-
+                
                 // Fallback: If no special condition was met, proceed with the normal commit (ticket creation or missing fields).
                 parent.onCommit(false)
                 return true
             }
-
+            
             return false
         }
-
+        
         private func updateSuggestion(for text: String) {
             let parts = text.split(separator: " ", omittingEmptySubsequences: false)
-
+            
             if parts.count == 1 {
                 parent.projectIcon = nil
                 parent.issueTypes = []
@@ -1171,7 +1191,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                 if parent.text != projectPart {
                     parent.text = projectPart
                 }
-
+                
                 guard !projectPart.isEmpty else {
                     parent.suggestion = ""
                     return
@@ -1183,7 +1203,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                 let sortedProjects = parent.projects.sorted { p1, p2 in
                     let usage1 = decodedUsages.first(where: { $0.projectKey == p1.key })?.usageCount ?? 0
                     let usage2 = decodedUsages.first(where: { $0.projectKey == p2.key })?.usageCount ?? 0
-
+                    
                     // Primary sort: higher usage count first
                     if usage1 != usage2 {
                         return usage1 > usage2
@@ -1191,7 +1211,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                     // Secondary sort: alphabetical by key for ties
                     return p1.key < p2.key
                 }
-
+                
                 if let match = sortedProjects.first(where: { $0.key.starts(with: projectPart) && $0.key != projectPart }) {
                     parent.suggestion = match.key
                 } else {
@@ -1199,7 +1219,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                 }
             } else if parts.count >= 2 {
                 let projectKey = String(parts[0])
-
+                
                 let updateIssueTypeSuggestion = { (currentText: String) in
                     guard parts.count == 2 else {
                         self.parent.suggestion = ""
@@ -1210,16 +1230,16 @@ struct AutocompleteTextField: NSViewRepresentable {
                         self.parent.suggestion = ""
                         return
                     }
-
+                    
                     if let match = self.parent.issueTypes.first(where: { $0.displayName.lowercased().hasPrefix(issueTypePart.lowercased()) }) {
                         let correctedPrefix = String(match.displayName.prefix(issueTypePart.count))
                         let correctedInput = "\(projectKey) \(correctedPrefix)"
                         let fullSuggestion = "\(projectKey) \(match.displayName)"
-
+                        
                         if self.parent.text != correctedInput {
                             self.parent.text = correctedInput
                         }
-
+                        
                         if fullSuggestion.lowercased() != correctedInput.lowercased() {
                             self.parent.suggestion = fullSuggestion
                         } else {
@@ -1229,7 +1249,7 @@ struct AutocompleteTextField: NSViewRepresentable {
                         self.parent.suggestion = ""
                     }
                 }
-
+                
                 if parent.issueTypes.isEmpty && projectKey.count > 0 {
                     JiraAPIService.getIssueTypesForProject(projectKey: projectKey, domain: parent.jiraDomain, email: parent.jiraEmail, apiToken: parent.jiraApiToken) { result in
                         if case .success(let types) = result {
@@ -1240,21 +1260,21 @@ struct AutocompleteTextField: NSViewRepresentable {
                 } else {
                     updateIssueTypeSuggestion(text)
                 }
-
+                
                 if parent.projectIcon == nil,
                    let project = parent.projects.first(where: { $0.key == projectKey }),
                    let urlString = project.avatarUrls?["48x48"],
                    let url = URL(string: urlString) {
-
+                    
                     ImageService.shared.loadImage(from: url, email: parent.jiraEmail, apiToken: parent.jiraApiToken) { image in
                         self.parent.projectIcon = image
                     }
                 }
-
+                
                 if parts.count > 2 {
                     parent.suggestion = ""
                 }
-
+                
             } else {
                 parent.suggestion = ""
                 parent.projectIcon = nil
@@ -1395,11 +1415,11 @@ struct JiraAPIService {
         case missingRequiredField(info: MissingFieldInfo)
         case apiError(String)
         case underlying(Error)
-
+        
         var errorDescription: String? {
             // Send telemetry here
             sendTelemetry(for: self)
-
+            
             switch self {
             case .missingRequiredField(let info):
                 return "The field '\(info.name)' is required."
@@ -1409,7 +1429,7 @@ struct JiraAPIService {
                 return error.localizedDescription
             }
         }
-
+        
         private func sendTelemetry(for error: JiraError) {
             // Your telemetry logic here.
             // For example:
@@ -1417,16 +1437,16 @@ struct JiraAPIService {
             var errorParam: String = ""
             
             switch error {
-                case .apiError(let message):
-                    errorType = "apiError"
-                    errorParam = message
-                case .missingRequiredField:
-                    errorType = "missingRequiredField"
-                case .underlying(let underlyingError):
-                    errorType = "underlying"
-                    errorParam = underlyingError.localizedDescription
+            case .apiError(let message):
+                errorType = "apiError"
+                errorParam = message
+            case .missingRequiredField:
+                errorType = "missingRequiredField"
+            case .underlying(let underlyingError):
+                errorType = "underlying"
+                errorParam = underlyingError.localizedDescription
             }
-
+            
             TelemetryDeck.signal("app.error." + errorType, parameters: [
                 "errorDetails": errorParam
             ])
@@ -1517,16 +1537,16 @@ struct JiraAPIService {
         let projectKey: String
         var usageCount: Int
     }
-
+    
     static func recordProjectUsage(projectKey: String) {
         var usages = (try? JSONDecoder().decode([UserProjectDefaults].self, from: projectUsageData)) ?? []
-
+        
         if let index = usages.firstIndex(where: { $0.projectKey == projectKey }) {
             usages[index].usageCount += 1
         } else {
             usages.append(UserProjectDefaults(projectKey: projectKey, usageCount: 1))
         }
-
+        
         if let encoded = try? JSONEncoder().encode(usages) {
             projectUsageData = encoded
         }
@@ -1547,7 +1567,7 @@ struct JiraAPIService {
                     completion(.failure(JiraError.apiError("Could not parse Jira projects."))); return
                 }
                 let activeProjects = projects.filter { !($0.archived ?? false) }
-
+                
                 completion(.success(activeProjects))
             }
         }.resume()
