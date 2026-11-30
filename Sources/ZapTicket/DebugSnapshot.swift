@@ -21,7 +21,7 @@ enum DebugSnapshot {
         if let j = args.firstIndex(of: "commands-editor"), j + 1 < args.count {
             if AppSettings.shared.baseURLString.isEmpty { AppSettings.shared.baseURLString = "https://example.youtrack.cloud" }
             let view = Form {
-                CustomCommandsSection(initialDraft: .init(keyword: "roku", title: "Roku release dashboard", url: "/dashboard?id=91-7"))
+                CustomCommandsSection(initialEditing: .new, initialDraft: .init(keyword: "roku", title: "Roku release dashboard", url: "/dashboard?id=91-7"))
             }.formStyle(.grouped).frame(width: 460, height: 560)
             render(AnyView(view), out: args[i + 1]); exit(0)
         }
@@ -64,6 +64,18 @@ enum DebugSnapshot {
             bar.cacheDisplay(in: bar.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: args[i + 1]))
             exit(0)
+        }
+        if args.contains("commands-stress") {
+            // Hosts the real section in a (nearly invisible) on-screen window so SwiftUI renders and animates.
+            if AppSettings.shared.baseURLString.isEmpty { AppSettings.shared.baseURLString = "https://example.youtrack.cloud" }
+            let host = NSHostingView(rootView: Form { CustomCommandsSection() }.formStyle(.grouped).frame(width: 460, height: 520))
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 520), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.contentView = host
+            window.alphaValue = 0.02
+            window.orderFrontRegardless()
+            let deadline = Date().addingTimeInterval(30)
+            while Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+            print("STRESS-TIMEOUT"); exit(2)
         }
         if args.contains("commands-list") {
             if AppSettings.shared.baseURLString.isEmpty { AppSettings.shared.baseURLString = "https://example.youtrack.cloud" }

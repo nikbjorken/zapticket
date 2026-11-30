@@ -5,26 +5,68 @@ import ZapTicketCore
 struct CustomCommandsSection: View {
     @ObservedObject var settings = AppSettings.shared
     @ObservedObject var store = ProjectStore.shared
-    @State private var draft: Draft?
 
-    init(initialDraft: Draft? = nil) { _draft = State(initialValue: initialDraft) }
+    /// Which command the editor is open for; nil when it's closed.
+    /// The text lives in `draft`, which is never nil: the editor's fields stay bound to
+    /// it while they animate away, so closing the editor can't leave them reading nothing.
+    @State private var editing: Editing?
+    @State private var draft = Draft()
+
+    enum Editing: Equatable {
+        case new
+        case existing(UUID)
+    }
 
     struct Draft: Equatable {
-        var id: UUID?          // nil while adding a new command
         var keyword = ""
         var title = ""
         var url = ""
     }
 
+    init(initialEditing: Editing? = nil, initialDraft: Draft = Draft()) {
+        _editing = State(initialValue: initialEditing)
+        _draft = State(initialValue: initialDraft)
+    }
+
     var body: some View {
+        content
+        #if DEBUG
+            .task { if ProcessInfo.processInfo.environment["ZT_STRESS_COMMANDS"] != nil { await debugStress() } }
+        #endif
+    }
+
+    #if DEBUG
+    /// Runs the same state changes as the buttons (with their animations), over and over.
+    private func debugStress() async {
+        func pause() async { try? await Task.sleep(for: .milliseconds(120)) }
+        for round in 1...15 {
+            guard let first = settings.customCommands.first else { break }
+            startEditing(first); await pause()
+            draft.keyword += "x"; await pause()
+            cancel(); await pause()                                   // the reported crash
+            startEditing(first); await pause()
+            save(); await pause()                                     // save also closes the editor
+            draft = Draft(); withAnimation(.snappy(duration: 0.18)) { editing = .new }; await pause()
+            draft = Draft(keyword: "tmp\(round)", url: "https://example.com/\(round)"); await pause()
+            cancel(); await pause()
+            if let last = settings.customCommands.last { startEditing(last); await pause(); delete(last); await pause() }
+            settings.customCommands.append(CustomCommand(keyword: "re\(round)", url: "https://example.com"))
+        }
+        print("STRESS-DONE commands=\(settings.customCommands.count)")
+        fflush(stdout)
+        exit(0)
+    }
+    #endif
+
+    private var content: some View {
         Section {
-            if settings.customCommands.isEmpty && draft == nil {
+            if settings.customCommands.isEmpty && editing == nil {
                 Text("No commands yet. Add the pages you open all the time — dashboards, boards, reports, a wiki search.")
                     .font(.callout).foregroundStyle(.secondary)
             }
 
             ForEach(settings.customCommands) { command in
-                if draft?.id == command.id {
+                if editing == .existing(command.id) {
                     editor
                 } else {
                     CommandRow(command: command, base: settings.baseURL,
@@ -33,11 +75,12 @@ struct CustomCommandsSection: View {
                 }
             }
 
-            if let draft, draft.id == nil {
+            if editing == .new {
                 editor
-            } else if draft == nil {
+            } else if editing == nil {
                 Button {
-                    withAnimation(.snappy(duration: 0.18)) { self.draft = Draft() }
+                    draft = Draft()
+                    withAnimation(.snappy(duration: 0.18)) { editing = .new }
                 } label: {
                     Label("Add command", systemImage: "plus.circle.fill")
                 }
@@ -54,59 +97,61 @@ struct CustomCommandsSection: View {
     // MARK: Editor
 
     @ViewBuilder private var editor: some View {
-        if let binding = Binding($draft) {
-            TextField("Keyword", text: binding.keyword, prompt: Text("dash"))
-                .onSubmit(save)
-            TextField("Name", text: binding.title, prompt: Text("Team dashboard (optional)"))
-                .onSubmit(save)
-            TextField("URL", text: binding.url, prompt: Text("https://… or /dashboard?id=…"))
-                .onSubmit(save)
+        TextField("Keyword", text: $draft.keyword, prompt: Text("dash"))
+            .onSubmit(save)
+        TextField("Name", text: $draft.title, prompt: Text("Team dashboard (optional)"))
+            .onSubmit(save)
+        TextField("URL", text: $draft.url, prompt: Text("https://… or /dashboard?id=…"))
+            .onSubmit(save)
 
-            if let problem {
-                Label(problem, systemImage: "exclamationmark.circle.fill")
-                    .font(.callout).foregroundStyle(.red)
-            } else {
-                if let warning {
-                    Label(warning, systemImage: "exclamationmark.triangle.fill")
-                        .font(.callout).foregroundStyle(.orange)
-                }
-                preview
+        if let problem {
+            Label(problem, systemImage: "exclamationmark.circle.fill")
+                .font(.callout).foregroundStyle(.red)
+        } else {
+            if let warning {
+                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout).foregroundStyle(.orange)
             }
+            preview
+        }
 
-            HStack {
-                Spacer()
-                Button("Cancel") { withAnimation(.snappy(duration: 0.18)) { draft = nil } }
-                Button(draft?.id == nil ? "Add" : "Save", action: save)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(problem != nil)
-            }
+        HStack {
+            Spacer()
+            Button("Cancel", action: cancel)
+                .keyboardShortcut(.cancelAction)
+            Button(editing == .new ? "Add" : "Save", action: save)
+                .buttonStyle(.borderedProminent)
+                .disabled(problem != nil)
         }
     }
 
     /// "Type dash ↩ → grafana.example.com/d/abc"
-    @ViewBuilder private var preview: some View {
-        if let draft {
-            let command = CustomCommand(keyword: draft.keyword, title: draft.title, url: draft.url)
-            HStack(spacing: 6) {
-                Text("Type").foregroundStyle(.secondary)
-                KeyCap(command.keyword.trimmingCharacters(in: .whitespaces) + (command.takesQuery ? " …" : ""))
-                KeyCap("↩")
-                Image(systemName: "arrow.right").foregroundStyle(.tertiary)
-                Text(command.displayURL(base: settings.baseURL)).foregroundStyle(.secondary).lineLimit(1)
-            }
-            .font(.callout)
+    private var preview: some View {
+        let command = CustomCommand(keyword: draft.keyword, title: draft.title, url: draft.url)
+        return HStack(spacing: 6) {
+            Text("Type").foregroundStyle(.secondary)
+            KeyCap(command.keyword.trimmingCharacters(in: .whitespaces) + (command.takesQuery ? " …" : ""))
+            KeyCap("↩")
+            Image(systemName: "arrow.right").foregroundStyle(.tertiary)
+            Text(command.displayURL(base: settings.baseURL)).foregroundStyle(.secondary).lineLimit(1)
         }
+        .font(.callout)
     }
 
     // MARK: Validation
 
-    private var trimmedKeyword: String { (draft?.keyword ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var editingID: UUID? {
+        if case .existing(let id) = editing { return id }
+        return nil
+    }
+
+    private var trimmedKeyword: String { draft.keyword.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var problem: String? {
-        guard let draft else { return nil }
+        guard editing != nil else { return nil }
         if let p = CustomCommand.keywordProblem(draft.keyword) { return p }
         if settings.customCommands.contains(where: {
-            $0.id != draft.id && $0.keyword.caseInsensitiveCompare(trimmedKeyword) == .orderedSame
+            $0.id != editingID && $0.keyword.caseInsensitiveCompare(trimmedKeyword) == .orderedSame
         }) { return "You already have a “\(trimmedKeyword)” command" }
         return CustomCommand.urlProblem(draft.url, base: settings.baseURL)
     }
@@ -121,30 +166,34 @@ struct CustomCommandsSection: View {
     // MARK: Actions
 
     private func startEditing(_ c: CustomCommand) {
-        withAnimation(.snappy(duration: 0.18)) {
-            draft = Draft(id: c.id, keyword: c.keyword, title: c.title, url: c.url)
-        }
+        draft = Draft(keyword: c.keyword, title: c.title, url: c.url)
+        withAnimation(.snappy(duration: 0.18)) { editing = .existing(c.id) }
+    }
+
+    private func cancel() {
+        withAnimation(.snappy(duration: 0.18)) { editing = nil }
     }
 
     private func save() {
-        guard let draft, problem == nil else { return }
+        guard let editing, problem == nil else { return }
         let command = CustomCommand(
-            id: draft.id ?? UUID(),
+            id: editingID ?? UUID(),
             keyword: trimmedKeyword,
             title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
             url: draft.url.trimmingCharacters(in: .whitespacesAndNewlines))
         withAnimation(.snappy(duration: 0.18)) {
-            if let i = settings.customCommands.firstIndex(where: { $0.id == command.id }) {
+            if editing != .new, let i = settings.customCommands.firstIndex(where: { $0.id == command.id }) {
                 settings.customCommands[i] = command
             } else {
                 settings.customCommands.append(command)
             }
-            self.draft = nil
+            self.editing = nil
         }
     }
 
     private func delete(_ c: CustomCommand) {
         withAnimation(.snappy(duration: 0.18)) {
+            if editing == .existing(c.id) { editing = nil }
             settings.customCommands.removeAll { $0.id == c.id }
         }
     }

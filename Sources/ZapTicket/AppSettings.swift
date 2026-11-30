@@ -40,7 +40,12 @@ final class AppSettings: ObservableObject {
             .flatMap { try? JSONDecoder().decode([CustomCommand].self, from: $0) } ?? []
         hotkey = (UserDefaults.standard.data(forKey: "hotkey")).flatMap { try? JSONDecoder().decode(Hotkey.self, from: $0) } ?? .default
         browserBundleID = UserDefaults.standard.string(forKey: "browser") ?? ""
+        #if DEBUG
+        // Debug snapshot/stress runs never touch the Keychain (it would prompt for access).
+        token = CommandLine.arguments.contains("--snapshot-settings") ? nil : Keychain.read("token")
+        #else
         token = Keychain.read("token")
+        #endif
         hasToken = !(token ?? "").isEmpty
     }
 
