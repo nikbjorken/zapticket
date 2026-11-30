@@ -25,6 +25,46 @@ enum DebugSnapshot {
             }.formStyle(.grouped).frame(width: 460, height: 560)
             render(AnyView(view), out: args[i + 1]); exit(0)
         }
+        if args.contains("update-banner") || args.contains("update-failed") || args.contains("update-current") {
+            let update = AvailableUpdate(version: "1.1", notesURL: URL(string: "https://github.com/nikbjorken/zapticket/releases/tag/v1.1")!,
+                                         archiveURL: URL(string: "https://github.com/x")!, checksumURL: nil, archiveSize: nil)
+            if args.contains("update-current") {
+                Updater.shared.debugSetAvailable(nil)
+            } else {
+                Updater.shared.debugSetAvailable(update, phase: args.contains("update-failed")
+                    ? .failed("The update isn't signed by the same developer as this copy of ZapTicket, so it wasn't installed.") : .idle)
+            }
+            let view = Form { UpdateBanner(); Section("About") { UpdateStatusRow() } }
+                .formStyle(.grouped).frame(width: 460, height: 300)
+            render(AnyView(view), out: args[i + 1]); exit(0)
+        }
+        if args.contains("update-dot") {
+            let button = NSButton(frame: NSRect(x: 0, y: 0, width: 26, height: 24))
+            button.isBordered = false
+            let image = NSImage(systemSymbolName: "bolt.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 14, weight: .semibold))
+            image?.isTemplate = true
+            button.image = image
+            let dot = UpdateDotView()   // same constraints as AppDelegate.setUpStatusItem
+            dot.translatesAutoresizingMaskIntoConstraints = false
+            button.addSubview(dot)
+            NSLayoutConstraint.activate([
+                dot.widthAnchor.constraint(equalToConstant: 7), dot.heightAnchor.constraint(equalToConstant: 7),
+                dot.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -2),
+                dot.topAnchor.constraint(equalTo: button.topAnchor, constant: 3),
+            ])
+            let bar = NSView(frame: NSRect(x: 0, y: 0, width: 26, height: 24))
+            bar.wantsLayer = true
+            bar.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+            bar.addSubview(button)
+            let window = NSWindow(contentRect: bar.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.contentView = bar
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            let rep = bar.bitmapImageRepForCachingDisplay(in: bar.bounds)!
+            bar.cacheDisplay(in: bar.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: args[i + 1]))
+            exit(0)
+        }
         if args.contains("commands-list") {
             if AppSettings.shared.baseURLString.isEmpty { AppSettings.shared.baseURLString = "https://example.youtrack.cloud" }
             let view = Form { CustomCommandsSection() }.formStyle(.grouped).frame(width: 460, height: 420)

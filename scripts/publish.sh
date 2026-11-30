@@ -7,7 +7,8 @@
 #
 # Steps: checks → bump version in Support/Info.plist → build the DMG
 # (scripts/release.sh) → commit + push "Release vX" → create the GitHub release
-# with ZapTicket-X.dmg and ZapTicket.dmg attached.
+# with ZapTicket-X.dmg, ZapTicket.dmg and the in-app update (ZapTicket.app.zip
+# + .sha256) attached. Running copies of ZapTicket find the zip and update themselves.
 #
 # Download link that always serves the newest version:
 #   https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg
@@ -55,7 +56,8 @@ scripts/release.sh
 trap - ERR
 
 DMG="dist/ZapTicket-$VERSION.dmg"
-[[ -f "$DMG" && -f dist/ZapTicket.dmg ]] || die "release build didn't produce $DMG"
+[[ -f "$DMG" && -f dist/ZapTicket.dmg && -f dist/ZapTicket.app.zip && -f dist/ZapTicket.app.zip.sha256 ]] \
+  || die "release build didn't produce the DMGs and the in-app update zip"
 SHA="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"
 
 # --- Commit, push, release ----------------------------------------------------
@@ -65,7 +67,7 @@ git push -q origin main
 NOTES_ARGS=(--generate-notes)
 [[ -n "$NOTES_FILE" ]] && NOTES_ARGS=(--notes-file "$NOTES_FILE")
 
-gh release create "$TAG" "$DMG" dist/ZapTicket.dmg \
+gh release create "$TAG" "$DMG" dist/ZapTicket.dmg dist/ZapTicket.app.zip dist/ZapTicket.app.zip.sha256 \
   --target main \
   --title "ZapTicket $VERSION" \
   "${NOTES_ARGS[@]}"

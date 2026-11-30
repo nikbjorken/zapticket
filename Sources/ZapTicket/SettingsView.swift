@@ -15,6 +15,8 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            UpdateBanner()
+
             Section {
                 TextField("YouTrack URL", text: $url, prompt: Text("https://yourcompany.youtrack.cloud"))
                 SecureField("Permanent token", text: $token,
@@ -87,6 +89,7 @@ struct SettingsView: View {
                     Text(AppInfo.versionLine).font(.callout).foregroundStyle(.secondary)
                 }
                 LabeledContent("Author", value: AppInfo.author)
+                UpdateStatusRow()
                 LabeledContent("Website") {
                     Button {
                         Browser.open(AppInfo.repository)

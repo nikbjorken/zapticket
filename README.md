@@ -60,10 +60,24 @@ Everything lives in the menu bar popover:
   Keywords show up as suggestions while you type, with inline completion. A keyword that matches a project key takes priority, and Settings warns you about it.
 - **Shortcut**: click the field and press any combination (⌥Space, ⌃⌘K, F13…) or both sides of a modifier (⇧ + ⇧, ⌘ + ⌘, ⌥ + ⌥, ⌃ + ⌃). ZapTicket warns about combinations that clash with macOS or other apps.
 
+## Updates
+
+ZapTicket checks GitHub for a new release at launch and every 6 hours. When one is out, a red dot appears on the ⚡ in the menu bar, and Settings shows **Install & Restart**. One click downloads the new app (a zip attached to the release, not the DMG), verifies it, swaps it in place, and relaunches. You can also check by hand under Settings → About → Updates.
+
+Before replacing anything, the update must pass four checks:
+- its SHA-256 matches the checksum published with the release
+- it's the same app (bundle ID) and the version the release says
+- its code signature is valid
+- it's signed by the same developer as the copy you're running
+
+If any check fails, nothing is changed and Settings says why.
+
+ZapTicket has to be somewhere it can write to, such as Applications, to update itself. The first install from the DMG still needs the one-time *Open Anyway* step if the build isn't notarized.
+
 ## Privacy
 
 - Your token never leaves your Mac except to talk to your own YouTrack server.
-- No analytics, no telemetry, no third-party services.
+- No analytics, no telemetry, no third-party services. The only other request is the update check: GitHub's public "latest release" API, with no identifiers attached.
 - The project list is cached in `~/Library/Application Support/ZapTicket` so suggestions are instant at launch.
 - The Input Monitoring event tap is listen-only and only looks at modifier keys to detect the shortcut. Nothing is logged or stored.
 
@@ -88,10 +102,13 @@ scripts/publish.sh 1.1                # notes generated from commits
 scripts/publish.sh 1.1 notes/1.1.md   # or your own release notes
 ```
 
-It checks that you're on a clean, up-to-date `main`, bumps the version and build number in `Support/Info.plist`, builds the DMG, commits and pushes `Release v1.1`, and creates the GitHub release with two files attached:
+It checks that you're on a clean, up-to-date `main`, bumps the version and build number in `Support/Info.plist`, builds the DMG, commits and pushes `Release v1.1`, and creates the GitHub release with these files attached:
 
 - `ZapTicket-1.1.dmg`, the versioned file
 - `ZapTicket.dmg`, so [`…/releases/latest/download/ZapTicket.dmg`](https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg) always serves the newest version
+- `ZapTicket.app.zip` and `ZapTicket.app.zip.sha256`, which running copies use to update themselves
+
+Release builds are signed with a *Developer ID Application* certificate if you have one, otherwise with your *Apple Development* certificate. A stable signature means macOS keeps the Input Monitoring permission across updates.
 
 To build the DMG without publishing, run `scripts/release.sh`. It builds a universal binary, renders the app icon and DMG background (drawn in code in `scripts/assets/draw.swift`), and lays out the DMG window with the app, an arrow, and the Applications folder.
 

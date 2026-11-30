@@ -4,7 +4,10 @@
 #   whose window shows the app, an arrow, and the Applications folder.
 #
 # Signing / notarization (optional but recommended for sharing):
-#   SIGN_IDENTITY   defaults to a "Developer ID Application" identity if you have one,
+#   SIGN_IDENTITY   defaults to a "Developer ID Application" identity, then an
+#                   "Apple Development" one (a stable signature lets macOS keep
+#                   Input Monitoring across in-app updates), then ad-hoc. Without
+#                   Developer ID + notarization,
 #                   otherwise ad-hoc. Friends can only open a non-notarized build via
 #                   System Settings → Privacy & Security → "Open Anyway".
 #   NOTARY_PROFILE  name of a notarytool keychain profile. Create it once with
@@ -41,14 +44,26 @@ cp Support/Info.plist "$APP/Contents/Info.plist"
 cp "$WORK/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 echo "▸ Signing"
-IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application/ {print $2; exit}')}"
+find_identity() { security find-identity -v -p codesigning 2>/dev/null | awk -F'"' -v kind="$1" '$0 ~ kind {print $2; exit}'; }
+IDENTITY="${SIGN_IDENTITY:-$(find_identity "Developer ID Application")}"
+IDENTITY="${IDENTITY:-$(find_identity "Apple Development")}"
 if [[ -n "$IDENTITY" ]]; then
   codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
   echo "  signed with $(echo "$IDENTITY" | sed -E 's/:.*//')"
 else
   codesign --force --options runtime --sign - "$APP"
-  echo "  ad-hoc signed (no Developer ID Application certificate found)"
+  echo "  ad-hoc signed (no signing certificate found; in-app updates will reset Input Monitoring)"
 fi
+
+echo "▸ Packaging the in-app update (zip + checksum)"
+if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+  ditto -c -k --sequesterRsrc --keepParent "$APP" "$WORK/notarize.zip"
+  xcrun notarytool submit "$WORK/notarize.zip" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$APP"
+fi
+rm -f dist/ZapTicket.app.zip dist/ZapTicket.app.zip.sha256
+ditto -c -k --sequesterRsrc --keepParent "$APP" dist/ZapTicket.app.zip
+(cd dist && shasum -a 256 ZapTicket.app.zip > ZapTicket.app.zip.sha256)
 
 echo "▸ Laying out DMG"
 STAGE="$WORK/dmg"; mkdir -p "$STAGE/.background"
@@ -150,4 +165,4 @@ fi
 # points at the newest release.
 cp "$DMG" dist/ZapTicket.dmg
 
-echo "✓ $DMG ($(du -h "$DMG" | cut -f1)) + dist/ZapTicket.dmg"
+echo "✓ $DMG ($(du -h "$DMG" | cut -f1)) + dist/ZapTicket.dmg + dist/ZapTicket.app.zip (in-app update)"
