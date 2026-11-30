@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var permissionTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        EditMenu.install()   // ⌘C/⌘V/⌘X/⌘A/⌘Z in Settings' text fields
         setUpStatusItem()
         launcher.model.openSettings = { [weak self] in self?.openSettings() }
 
