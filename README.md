@@ -1,0 +1,113 @@
+# ZapTicket
+
+**A Spotlight-style launcher for YouTrack.** Press **Left ⇧ + Right ⇧** anywhere on your Mac, type a few characters, hit Enter — and you're looking at the right issue, search, or freshly created ticket in your browser.
+
+ZapTicket lives in the menu bar, keeps your YouTrack projects loaded in the background, and is built to feel instant: native SwiftUI + AppKit, Liquid Glass on macOS 26, no Electron, no web views.
+
+---
+
+## What you can type
+
+| You type | ZapTicket does |
+|---|---|
+| `ap` | Suggests matching projects (`APPLE`). **Tab** or **Enter** completes it. |
+| `ROKU-1234` | Opens that issue. |
+| `ROKU` + Enter | Opens the project page. |
+| `ROKU ? player crash` | Searches inside the project, with results as you type. |
+| `? login timeout` | Searches all of YouTrack, with results as you type. |
+| `ROKU Crash on start: Happens on 4K models` | Creates an issue — title before the colon, description after — then opens it. |
+
+**Navigating results:** ↑/↓ or hover to pick, Enter or click to open, Esc or click outside to dismiss.
+
+### Writing longer issues
+
+In create mode the input grows into a small editor:
+
+- **⌥↩** adds a line break. The title ends at the first colon *or* line break; everything after is the description.
+- **Paste multi-line text** and the editor expands to fit.
+- **Paste or drop images** (screenshots, copied images, image files from Finder). They're uploaded as attachments and shown inline in the description.
+- **Drafts survive.** Press Esc or click away mid-issue and your text and images are still there next time. They're cleared once the issue is created.
+
+---
+
+## Install
+
+1. Download the latest `ZapTicket-x.y.dmg` and drag **ZapTicket** to **Applications**.
+2. Open it. If macOS says it can't verify the developer, go to **System Settings → Privacy & Security** and click **Open Anyway** (only needed once for builds that aren't notarized).
+3. Click the ⚡ in the menu bar and fill in:
+   - **YouTrack URL**, e.g. `https://yourcompany.youtrack.cloud`
+   - **Permanent token**: create one in YouTrack under *Profile → Account Security → Tokens* (scope: YouTrack). Keep it in a secure password manager; ZapTicket stores it only in your macOS Keychain.
+4. Allow **Input Monitoring** when asked. This is only needed for left + right modifier shortcuts, because it's how ZapTicket tells the two Shift keys apart.
+
+Requires macOS 14 or later. Runs natively on Apple silicon and Intel.
+
+## Settings
+
+Everything lives in the menu bar popover:
+
+- **Open tickets in**: any installed browser, or the system default.
+- **Create issues directly**: create through the API and open the new issue (default), or open a prefilled *New Issue* form instead.
+- **Launch at login**
+- **Shortcut**: click the field and press any combination (⌥Space, ⌃⌘K, F13…) or both sides of a modifier (⇧ + ⇧, ⌘ + ⌘, ⌥ + ⌥, ⌃ + ⌃). ZapTicket warns about combinations that clash with macOS or other apps.
+
+## Privacy
+
+- Your token never leaves your Mac except to talk to your own YouTrack server.
+- No analytics, no telemetry, no third-party services.
+- The project list is cached in `~/Library/Application Support/ZapTicket` so suggestions are instant at launch.
+- The Input Monitoring event tap is listen-only and only looks at modifier keys to detect the shortcut. Nothing is logged or stored.
+
+---
+
+## Building from source
+
+Requires Xcode 16+ (Swift 6 toolchain).
+
+```bash
+swift test                      # parser and URL tests
+scripts/build-app.sh            # → build/ZapTicket.app
+scripts/build-app.sh --install  # copy to /Applications and launch
+```
+
+`build-app.sh` signs with your *Apple Development* identity if you have one. A stable signature means macOS keeps the Input Monitoring permission across rebuilds.
+
+### Making a release
+
+```bash
+scripts/release.sh              # → dist/ZapTicket-<version>.dmg
+```
+
+This builds a universal binary, renders the app icon and the DMG background (both drawn in code in `scripts/assets/draw.swift`), and lays out the DMG window with the app, an arrow, and the Applications folder.
+
+To ship a build that opens without the *Open Anyway* step, you need a **Developer ID Application** certificate and notarization:
+
+```bash
+xcrun notarytool store-credentials zapticket   # once; stores the app-specific password in your Keychain
+NOTARY_PROFILE=zapticket scripts/release.sh
+```
+
+### Project layout
+
+```
+Sources/
+  ZapTicketCore/        command parser, YouTrack REST client, URL builders (unit-tested)
+  ZapTicket/
+    LauncherModel       what each command does: suggestions, search, create
+    LauncherView        the floating launcher UI
+    CommandField        single-line input that expands into an editor
+    HotkeyMonitor       modifier-pair (event tap) and key-combo (Carbon) shortcuts
+    HotkeyRecorder      click-to-record shortcut field
+    MenuPopoverView     menu bar popover with all settings
+Tests/                  swift-testing suite for ZapTicketCore
+scripts/                build, release and artwork scripts
+```
+
+---
+
+## History
+
+ZapTicket started as a Jira ticket creator. That version is preserved on the [`archive/jira-version`](https://github.com/nikbjorken/zapticket/tree/archive/jira-version) branch.
+
+## Author
+
+Made by Niklas Bjorken · [github.com/nikbjorken/zapticket](https://github.com/nikbjorken/zapticket)

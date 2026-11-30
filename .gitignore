@@ -1,0 +1,12 @@
+# Build output
+.build/
+build/
+dist/
+.swiftpm/
+*.xcodeproj
+
+# macOS
+.DS_Store
+
+# Local tool settings
+.claude/settings.local.json
