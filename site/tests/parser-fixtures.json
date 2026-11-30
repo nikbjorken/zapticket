@@ -1,0 +1,1065 @@
+{
+  "cases" : [
+    {
+      "command" : {
+        "type" : "empty"
+      },
+      "ghost" : "",
+      "input" : "",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : ""
+    },
+    {
+      "command" : {
+        "type" : "empty"
+      },
+      "ghost" : "",
+      "input" : "   ",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : ""
+    },
+    {
+      "command" : {
+        "prefix" : "a",
+        "type" : "completingProject"
+      },
+      "ghost" : "ND",
+      "input" : "a",
+      "isIssueID" : false,
+      "matches" : [
+        "AND",
+        "API",
+        "AUTH",
+        "APPLE",
+        "IOS",
+        "WEB",
+        "ROKU",
+        "PAY"
+      ],
+      "matchToken" : "a"
+    },
+    {
+      "command" : {
+        "prefix" : "ap",
+        "type" : "completingProject"
+      },
+      "ghost" : "I",
+      "input" : "ap",
+      "isIssueID" : false,
+      "matches" : [
+        "API",
+        "APPLE",
+        "AND",
+        "IOS",
+        "WEB",
+        "ROKU"
+      ],
+      "matchToken" : "ap"
+    },
+    {
+      "command" : {
+        "prefix" : "AP",
+        "type" : "completingProject"
+      },
+      "ghost" : "I",
+      "input" : "AP",
+      "isIssueID" : false,
+      "matches" : [
+        "API",
+        "APPLE",
+        "AND",
+        "IOS",
+        "WEB",
+        "ROKU"
+      ],
+      "matchToken" : "AP"
+    },
+    {
+      "command" : {
+        "prefix" : "api",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "api",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "api"
+    },
+    {
+      "command" : {
+        "prefix" : "API",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "API",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "API"
+    },
+    {
+      "command" : {
+        "prefix" : "we",
+        "type" : "completingProject"
+      },
+      "ghost" : "B",
+      "input" : "we",
+      "isIssueID" : false,
+      "matches" : [
+        "WEB"
+      ],
+      "matchToken" : "we"
+    },
+    {
+      "command" : {
+        "prefix" : "We",
+        "type" : "completingProject"
+      },
+      "ghost" : "B",
+      "input" : "We",
+      "isIssueID" : false,
+      "matches" : [
+        "WEB"
+      ],
+      "matchToken" : "We"
+    },
+    {
+      "command" : {
+        "prefix" : "W",
+        "type" : "completingProject"
+      },
+      "ghost" : "EB",
+      "input" : "W",
+      "isIssueID" : false,
+      "matches" : [
+        "WEB",
+        "GROW"
+      ],
+      "matchToken" : "W"
+    },
+    {
+      "command" : {
+        "prefix" : "i",
+        "type" : "completingProject"
+      },
+      "ghost" : "OS",
+      "input" : "i",
+      "isIssueID" : false,
+      "matches" : [
+        "IOS",
+        "INFRA",
+        "AUTH",
+        "API",
+        "DS",
+        "AND",
+        "GROW"
+      ],
+      "matchToken" : "i"
+    },
+    {
+      "command" : {
+        "prefix" : "io",
+        "type" : "completingProject"
+      },
+      "ghost" : "S",
+      "input" : "io",
+      "isIssueID" : false,
+      "matches" : [
+        "IOS"
+      ],
+      "matchToken" : "io"
+    },
+    {
+      "command" : {
+        "prefix" : "an",
+        "type" : "completingProject"
+      },
+      "ghost" : "D",
+      "input" : "an",
+      "isIssueID" : false,
+      "matches" : [
+        "AND"
+      ],
+      "matchToken" : "an"
+    },
+    {
+      "command" : {
+        "prefix" : "d",
+        "type" : "completingProject"
+      },
+      "ghost" : "S",
+      "input" : "d",
+      "isIssueID" : false,
+      "matches" : [
+        "DS",
+        "DATA",
+        "DOCS",
+        "AND",
+        "AUTH"
+      ],
+      "matchToken" : "d"
+    },
+    {
+      "command" : {
+        "prefix" : "da",
+        "type" : "completingProject"
+      },
+      "ghost" : "TA",
+      "input" : "da",
+      "isIssueID" : false,
+      "matches" : [
+        "DATA"
+      ],
+      "matchToken" : "da"
+    },
+    {
+      "command" : {
+        "prefix" : "de",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "de",
+      "isIssueID" : false,
+      "matches" : [
+        "DS",
+        "DOCS",
+        "AUTH"
+      ],
+      "matchToken" : "de"
+    },
+    {
+      "command" : {
+        "prefix" : "s",
+        "type" : "completingProject"
+      },
+      "ghost" : "UP",
+      "input" : "s",
+      "isIssueID" : false,
+      "matches" : [
+        "SUP",
+        "DS",
+        "IOS",
+        "DOCS",
+        "PAY",
+        "AUTH",
+        "GROW",
+        "INFRA"
+      ],
+      "matchToken" : "s"
+    },
+    {
+      "command" : {
+        "prefix" : "pa",
+        "type" : "completingProject"
+      },
+      "ghost" : "Y",
+      "input" : "pa",
+      "isIssueID" : false,
+      "matches" : [
+        "PAY"
+      ],
+      "matchToken" : "pa"
+    },
+    {
+      "command" : {
+        "prefix" : "infra",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "infra",
+      "isIssueID" : false,
+      "matches" : [
+        "INFRA"
+      ],
+      "matchToken" : "infra"
+    },
+    {
+      "command" : {
+        "prefix" : "ex",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "ex",
+      "isIssueID" : false,
+      "matches" : [
+        "GROW"
+      ],
+      "matchToken" : "ex"
+    },
+    {
+      "command" : {
+        "prefix" : "access",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "access",
+      "isIssueID" : false,
+      "matches" : [
+        "AUTH"
+      ],
+      "matchToken" : "access"
+    },
+    {
+      "command" : {
+        "prefix" : "plat",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "plat",
+      "isIssueID" : false,
+      "matches" : [
+        "DATA"
+      ],
+      "matchToken" : "plat"
+    },
+    {
+      "command" : {
+        "prefix" : "x",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "x",
+      "isIssueID" : false,
+      "matches" : [
+        "GROW"
+      ],
+      "matchToken" : "x"
+    },
+    {
+      "command" : {
+        "prefix" : "zz",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "zz",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : "zz"
+    },
+    {
+      "command" : {
+        "prefix" : "r",
+        "type" : "completingProject"
+      },
+      "ghost" : "OKU",
+      "input" : "r",
+      "isIssueID" : false,
+      "matches" : [
+        "ROKU",
+        "GROW",
+        "INFRA",
+        "AND",
+        "SUP",
+        "DATA",
+        "DOCS"
+      ],
+      "matchToken" : "r"
+    },
+    {
+      "command" : {
+        "prefix" : "R",
+        "type" : "completingProject"
+      },
+      "ghost" : "OKU",
+      "input" : "R",
+      "isIssueID" : false,
+      "matches" : [
+        "ROKU",
+        "GROW",
+        "INFRA",
+        "AND",
+        "SUP",
+        "DATA",
+        "DOCS"
+      ],
+      "matchToken" : "R"
+    },
+    {
+      "command" : {
+        "prefix" : "roku",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "roku",
+      "isIssueID" : false,
+      "matches" : [
+        "ROKU"
+      ],
+      "matchToken" : "roku"
+    },
+    {
+      "command" : {
+        "id" : "API-1",
+        "type" : "openIssue"
+      },
+      "ghost" : "",
+      "input" : "API-1",
+      "isIssueID" : true,
+      "matches" : [
+
+      ],
+      "matchToken" : "API-1"
+    },
+    {
+      "command" : {
+        "id" : "API-42",
+        "type" : "openIssue"
+      },
+      "ghost" : "",
+      "input" : "api-42",
+      "isIssueID" : true,
+      "matches" : [
+
+      ],
+      "matchToken" : "api-42"
+    },
+    {
+      "command" : {
+        "id" : "WEB-1042",
+        "type" : "openIssue"
+      },
+      "ghost" : "",
+      "input" : " web-1042 ",
+      "isIssueID" : true,
+      "matches" : [
+
+      ],
+      "matchToken" : "web-1042"
+    },
+    {
+      "command" : {
+        "id" : "PAY-318",
+        "type" : "openIssue"
+      },
+      "ghost" : "",
+      "input" : "PAY-318",
+      "isIssueID" : true,
+      "matches" : [
+
+      ],
+      "matchToken" : "PAY-318"
+    },
+    {
+      "command" : {
+        "id" : "ROKU-1234",
+        "type" : "openIssue"
+      },
+      "ghost" : "",
+      "input" : "ROKU-1234",
+      "isIssueID" : true,
+      "matches" : [
+
+      ],
+      "matchToken" : "ROKU-1234"
+    },
+    {
+      "command" : {
+        "prefix" : "ROKU-",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "ROKU-",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : "ROKU-"
+    },
+    {
+      "command" : {
+        "id" : "A1-2",
+        "type" : "openIssue"
+      },
+      "ghost" : "",
+      "input" : "A1-2",
+      "isIssueID" : true,
+      "matches" : [
+
+      ],
+      "matchToken" : "A1-2"
+    },
+    {
+      "command" : {
+        "prefix" : "1A-2",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "1A-2",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : "1A-2"
+    },
+    {
+      "command" : {
+        "prefix" : "API-12a",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "API-12a",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : "API-12a"
+    },
+    {
+      "command" : {
+        "prefix" : "-12",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "-12",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : "-12"
+    },
+    {
+      "command" : {
+        "query" : "",
+        "type" : "globalSearch"
+      },
+      "ghost" : "",
+      "input" : "?",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : ""
+    },
+    {
+      "command" : {
+        "query" : "",
+        "type" : "globalSearch"
+      },
+      "ghost" : "",
+      "input" : "? ",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : ""
+    },
+    {
+      "command" : {
+        "query" : "rate limit",
+        "type" : "globalSearch"
+      },
+      "ghost" : "",
+      "input" : "? rate limit",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : ""
+    },
+    {
+      "command" : {
+        "query" : "rate limit",
+        "type" : "globalSearch"
+      },
+      "ghost" : "",
+      "input" : "?rate limit",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : ""
+    },
+    {
+      "command" : {
+        "query" : "spaces",
+        "type" : "globalSearch"
+      },
+      "ghost" : "",
+      "input" : "?  spaces  ",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : ""
+    },
+    {
+      "command" : {
+        "query" : "a+b c",
+        "type" : "globalSearch"
+      },
+      "ghost" : "",
+      "input" : "? a+b c",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : ""
+    },
+    {
+      "command" : {
+        "project" : "API",
+        "type" : "project"
+      },
+      "ghost" : "",
+      "input" : "API ",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "API"
+    },
+    {
+      "command" : {
+        "project" : "API",
+        "type" : "project"
+      },
+      "ghost" : "",
+      "input" : "api ",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "api"
+    },
+    {
+      "command" : {
+        "project" : "API",
+        "type" : "project"
+      },
+      "ghost" : "",
+      "input" : "API  ",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "API"
+    },
+    {
+      "command" : {
+        "project" : "API",
+        "type" : "project"
+      },
+      "ghost" : "",
+      "input" : "API\n",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "API"
+    },
+    {
+      "command" : {
+        "project" : "API",
+        "query" : "",
+        "type" : "projectSearch"
+      },
+      "ghost" : "",
+      "input" : "API ?",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "API"
+    },
+    {
+      "command" : {
+        "project" : "API",
+        "query" : "429",
+        "type" : "projectSearch"
+      },
+      "ghost" : "",
+      "input" : "API ? 429",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "API"
+    },
+    {
+      "command" : {
+        "project" : "API",
+        "query" : "429",
+        "type" : "projectSearch"
+      },
+      "ghost" : "",
+      "input" : "api?429",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "api"
+    },
+    {
+      "command" : {
+        "project" : "API",
+        "query" : "timeout",
+        "type" : "projectSearch"
+      },
+      "ghost" : "",
+      "input" : "API?  timeout  ",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "API"
+    },
+    {
+      "command" : {
+        "description" : "should be 429",
+        "project" : "API",
+        "summary" : "Rate limiter returns 500",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "API Rate limiter returns 500: should be 429",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "API"
+    },
+    {
+      "command" : {
+        "description" : "a: b",
+        "project" : "API",
+        "summary" : "Crash",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "API Crash: a: b",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "API"
+    },
+    {
+      "command" : {
+        "description" : "Seen in EUR and SEK: twice",
+        "project" : "PAY",
+        "summary" : "Refund rounding off by one cent",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "PAY Refund rounding off by one cent\nSeen in EUR and SEK: twice",
+      "isIssueID" : false,
+      "matches" : [
+        "PAY"
+      ],
+      "matchToken" : "PAY"
+    },
+    {
+      "command" : {
+        "description" : "Steps\n1. Refund 10.005\n2. Boom",
+        "project" : "PAY",
+        "summary" : "Refund rounding",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "PAY Refund rounding:\n\nSteps\n1. Refund 10.005\n2. Boom\n",
+      "isIssueID" : false,
+      "matches" : [
+        "PAY"
+      ],
+      "matchToken" : "PAY"
+    },
+    {
+      "command" : {
+        "description" : "",
+        "project" : "WEB",
+        "summary" : "Fix footer",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "WEB Fix footer",
+      "isIssueID" : false,
+      "matches" : [
+        "WEB"
+      ],
+      "matchToken" : "WEB"
+    },
+    {
+      "command" : {
+        "description" : "leading colon",
+        "project" : "WEB",
+        "summary" : "",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "WEB :leading colon",
+      "isIssueID" : false,
+      "matches" : [
+        "WEB"
+      ],
+      "matchToken" : "WEB"
+    },
+    {
+      "command" : {
+        "description" : "",
+        "project" : "WEB",
+        "summary" : "Title",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "WEB Title:",
+      "isIssueID" : false,
+      "matches" : [
+        "WEB"
+      ],
+      "matchToken" : "WEB"
+    },
+    {
+      "command" : {
+        "description" : "",
+        "project" : "WEB",
+        "summary" : "Title",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "WEB Title:   ",
+      "isIssueID" : false,
+      "matches" : [
+        "WEB"
+      ],
+      "matchToken" : "WEB"
+    },
+    {
+      "command" : {
+        "rest" : " foo",
+        "token" : "XYZ",
+        "type" : "unknownProject"
+      },
+      "ghost" : "",
+      "input" : "XYZ foo",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : "XYZ"
+    },
+    {
+      "command" : {
+        "prefix" : "XYZ",
+        "type" : "completingProject"
+      },
+      "ghost" : "",
+      "input" : "XYZ",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : "XYZ"
+    },
+    {
+      "command" : {
+        "rest" : " ",
+        "token" : "XYZ",
+        "type" : "unknownProject"
+      },
+      "ghost" : "",
+      "input" : "XYZ ",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : "XYZ"
+    },
+    {
+      "command" : {
+        "rest" : "? q",
+        "token" : "xyz",
+        "type" : "unknownProject"
+      },
+      "ghost" : "",
+      "input" : "xyz? q",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : "xyz"
+    },
+    {
+      "command" : {
+        "rest" : " foo",
+        "token" : "ap",
+        "type" : "unknownProject"
+      },
+      "ghost" : "I",
+      "input" : "ap foo",
+      "isIssueID" : false,
+      "matches" : [
+        "API",
+        "APPLE",
+        "AND",
+        "IOS",
+        "WEB",
+        "ROKU"
+      ],
+      "matchToken" : "ap"
+    },
+    {
+      "command" : {
+        "project" : "DOCS",
+        "query" : "sdk",
+        "type" : "projectSearch"
+      },
+      "ghost" : "",
+      "input" : "DOCS? sdk",
+      "isIssueID" : false,
+      "matches" : [
+        "DOCS"
+      ],
+      "matchToken" : "DOCS"
+    },
+    {
+      "command" : {
+        "description" : "since 09:00",
+        "project" : "SUP",
+        "summary" : "Customer can't log in",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "SUP Customer can't log in: since 09:00",
+      "isIssueID" : false,
+      "matches" : [
+        "SUP"
+      ],
+      "matchToken" : "SUP"
+    },
+    {
+      "command" : {
+        "description" : "Happens on 4K models",
+        "project" : "ROKU",
+        "summary" : "Crash on start",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "ROKU Crash on start: Happens on 4K models",
+      "isIssueID" : false,
+      "matches" : [
+        "ROKU"
+      ],
+      "matchToken" : "ROKU"
+    },
+    {
+      "command" : {
+        "project" : "ROKU",
+        "query" : "player",
+        "type" : "projectSearch"
+      },
+      "ghost" : "",
+      "input" : "roku ? player",
+      "isIssueID" : false,
+      "matches" : [
+        "ROKU"
+      ],
+      "matchToken" : "roku"
+    }
+  ],
+  "generatedBy" : "Tests\/ZapTicketCoreTests\/ParityFixtureExport.swift",
+  "projects" : [
+    {
+      "id" : "0-1",
+      "name" : "Public API",
+      "shortName" : "API"
+    },
+    {
+      "id" : "0-2",
+      "name" : "Web App",
+      "shortName" : "WEB"
+    },
+    {
+      "id" : "0-3",
+      "name" : "iOS App",
+      "shortName" : "IOS"
+    },
+    {
+      "id" : "0-4",
+      "name" : "Android App",
+      "shortName" : "AND"
+    },
+    {
+      "id" : "0-5",
+      "name" : "Payments",
+      "shortName" : "PAY"
+    },
+    {
+      "id" : "0-6",
+      "name" : "Identity & Access",
+      "shortName" : "AUTH"
+    },
+    {
+      "id" : "0-7",
+      "name" : "Data Platform",
+      "shortName" : "DATA"
+    },
+    {
+      "id" : "0-8",
+      "name" : "Infrastructure",
+      "shortName" : "INFRA"
+    },
+    {
+      "id" : "0-9",
+      "name" : "Design System",
+      "shortName" : "DS"
+    },
+    {
+      "id" : "0-10",
+      "name" : "Developer Docs",
+      "shortName" : "DOCS"
+    },
+    {
+      "id" : "0-11",
+      "name" : "Customer Support",
+      "shortName" : "SUP"
+    },
+    {
+      "id" : "0-12",
+      "name" : "Growth Experiments",
+      "shortName" : "GROW"
+    },
+    {
+      "id" : "1-1",
+      "name" : "Roku App",
+      "shortName" : "ROKU"
+    },
+    {
+      "id" : "1-2",
+      "name" : "Apple TV",
+      "shortName" : "APPLE"
+    }
+  ],
+  "queries" : [
+    {
+      "project" : "API",
+      "query" : "project: API 429",
+      "text" : "429"
+    },
+    {
+      "project" : null,
+      "query" : "rate limit",
+      "text" : "rate limit"
+    },
+    {
+      "project" : "PAY",
+      "query" : "project: PAY sort by: updated desc",
+      "text" : ""
+    },
+    {
+      "project" : "WEB",
+      "query" : "project: WEB safari",
+      "text" : "  safari  "
+    }
+  ]
+}

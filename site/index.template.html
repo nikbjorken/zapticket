@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ZapTicket — Two Shift keys. Every ticket.</title>
+<meta name="description" content="A tiny Mac launcher for YouTrack. Press both Shift keys, type a few letters, hit Enter: you land on the issue, the search, or a brand-new ticket — screenshots and all. Free and open source.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#07050f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ZapTicket — Two Shift keys. Every ticket.">
+<meta property="og:description" content="A tiny Mac launcher for YouTrack. Press ⇧ + ⇧, type a few letters, hit Enter. Try the live demo — right in your browser.">
+<!-- Social previews need an absolute URL: replace og.jpg with https://<your-host>/og.jpg -->
+<meta property="og:image" content="og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ZapTicket: Two Shift keys. Every ticket.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ZapTicket — Two Shift keys. Every ticket.">
+<meta name="twitter:description" content="A tiny Mac launcher for YouTrack. Try the live demo — right in your browser.">
+<meta name="twitter:image" content="og.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236E5BFF'/%3E%3Cstop offset='1' stop-color='%232A1A7A'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FFE45C'/%3E%3Cstop offset='1' stop-color='%23FF7A00'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='url(%23g)'/%3E%3Cpath d='M37 8 17 35h13l-4 21 22-30H34z' fill='url(%23b)' stroke='%23fff' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+/* ───────────── Tokens ───────────── */
+:root {
+  --violet: #6E5BFF; --violet-deep: #4B2FD1; --violet-night: #2A1A7A;
+  --amber-1: #FFE45C; --amber-2: #FFB21E; --amber-3: #FF7A00;
+  --green: #30D158; --red: #FF5F57; --yellow: #FEBC2E; --mint: #28C840;
+  --bg: #07050f; --bg-2: #0e0a1f; --ink: #f4f1ff; --ink-2: rgba(244,241,255,.68); --ink-3: rgba(244,241,255,.52); --accent-text: var(--amber-2);
+  --line: rgba(244,241,255,.10); --card: rgba(255,255,255,.04); --card-2: rgba(255,255,255,.07);
+  --lx-bg: rgba(30,24,52,.62); --lx-ink: #f6f4ff; --lx-ink-2: rgba(246,244,255,.58); --lx-ink-3: rgba(246,244,255,.34);
+  --lx-line: rgba(255,255,255,.10); --lx-sel: rgba(110,91,255,.34); --lx-cap: rgba(255,255,255,.10);
+  --page-bg: #ffffff; --page-ink: #1b1530; --page-ink-2: #6b6585; --page-line: #ece9f6;
+  --font: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --rounded: ui-rounded, "SF Pro Rounded", var(--font);
+  --snappy: cubic-bezier(.2, .9, .25, 1.04);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --gutter: clamp(16px, 4vw, 40px);
+}
+@media (prefers-color-scheme: light) {
+  .grad-text, .vs.win .big { background-image: linear-gradient(100deg, #d9480f, #c2410c 55%, #9a3412); }
+  .eyebrow { color: rgba(20,15,43,.62); }
+  :root {
+    --bg: #f7f5ff; --bg-2: #efecff; --ink: #140f2b; --ink-2: rgba(20,15,43,.70); --ink-3: rgba(20,15,43,.60); --accent-text: #b45309;
+    --line: rgba(20,15,43,.10); --card: rgba(255,255,255,.65); --card-2: rgba(255,255,255,.9);
+  }
+}
+
+/* ───────────── Base ───────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font);
+  font-size: 17px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+body::after { /* film grain */
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+a { color: inherit; }
+img, svg { display: block; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--amber-2); outline-offset: 3px; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: 12px; top: -60px; z-index: 200; background: var(--amber-2); color: #1a0f00; padding: 10px 14px; border-radius: 10px; font-weight: 700; text-decoration: none; }
+.skip:focus { top: 12px; }
+.wrap { width: min(1180px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+.cap {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 1.7em; height: 1.7em; padding: 0 .45em;
+  font: 600 .82em/1 var(--rounded); border-radius: .38em; background: var(--card-2); border: 1px solid var(--line);
+  box-shadow: 0 1.5px 0 rgba(0,0,0,.25); white-space: nowrap; vertical-align: .08em;
+}
+.cap small { font-size: .7em; font-weight: 500; opacity: .6; }
+.grad-text {
+  background: linear-gradient(100deg, var(--amber-1), var(--amber-2) 40%, var(--amber-3) 80%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.eyebrow { font: 600 13px/1 var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
+h1, h2, h3 { margin: 0; letter-spacing: -.035em; line-height: .95; }
+h2 { font-size: clamp(40px, 6.4vw, 88px); font-weight: 800; }
+h3 { font-size: 22px; letter-spacing: -.02em; line-height: 1.15; }
+p { margin: 0; }
+section { position: relative; }
+
+/* ───────────── Nav ───────────── */
+.nav { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  background: color-mix(in srgb, var(--bg) 62%, transparent); border-bottom: 1px solid var(--line); }
+.nav .wrap { display: flex; align-items: center; gap: 22px; height: 62px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: -.02em; text-decoration: none; font-size: 18px; }
+.brand svg { width: 30px; height: 30px; }
+.nav-links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; color: var(--ink-2); }
+.nav-links a { text-decoration: none; }
+.nav-links a:hover { color: var(--ink); }
+@media (max-width: 720px) { .nav-links { display: none; } .nav .btn-sm { margin-left: auto; } }
+
+/* ───────────── Buttons ───────────── */
+@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.btn {
+  --pad: 18px 26px; position: relative; display: inline-flex; align-items: center; gap: 10px; padding: var(--pad);
+  border-radius: 999px; font-weight: 700; font-size: 17px; text-decoration: none; border: 0; cursor: pointer; isolation: isolate;
+  transition: transform .18s var(--snappy);
+}
+.btn:hover { transform: translateY(-2px) scale(1.02); }
+.btn:active { transform: scale(.98); }
+.btn-primary { color: #170c00; background: linear-gradient(180deg, #ffe98a, var(--amber-2) 55%, #ff9a1f); box-shadow: 0 10px 40px -8px rgba(255,150,30,.65), inset 0 1px 0 rgba(255,255,255,.6); }
+.btn-primary::before { /* orbiting glow ring */
+  content: ""; position: absolute; inset: -3px; z-index: -1; border-radius: inherit; padding: 3px;
+  background: conic-gradient(from var(--spin), transparent 0 55%, #fff6c8 70%, var(--violet) 85%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: spin 3.2s linear infinite;
+}
+@keyframes spin { to { --spin: 360deg; } }
+.btn-ghost { background: var(--card); border: 1px solid var(--line); color: var(--ink); }
+.btn-sm { --pad: 10px 16px; font-size: 15px; }
+.btn svg { width: 1.15em; height: 1.15em; }
+
+/* ───────────── Hero ───────────── */
+.hero { padding: clamp(48px, 9vh, 110px) 0 28px; overflow: clip; }
+.aurora { position: absolute; inset: -20% -10% auto; height: 120%; pointer-events: none; z-index: -1; filter: blur(70px); opacity: .9; }
+.aurora i { position: absolute; border-radius: 50%; animation: drift 18s ease-in-out infinite alternate; }
+.aurora i:nth-child(1) { width: 52vw; height: 52vw; left: -8vw; top: -6vw; background: radial-gradient(circle, rgba(110,91,255,.55), transparent 65%); }
+.aurora i:nth-child(2) { width: 40vw; height: 40vw; right: -6vw; top: 4vw; background: radial-gradient(circle, rgba(255,150,30,.28), transparent 65%); animation-duration: 23s; animation-delay: -6s; }
+.aurora i:nth-child(3) { width: 34vw; height: 34vw; left: 30vw; top: 22vw; background: radial-gradient(circle, rgba(75,47,209,.45), transparent 65%); animation-duration: 27s; }
+@keyframes drift { to { transform: translate3d(6vw, 4vw, 0) scale(1.15); } }
+.hero-grid { display: grid; grid-template-columns: 1fr; gap: 28px; }
+.hero h1 { font-size: clamp(58px, 11.5vw, 168px); font-weight: 850; letter-spacing: -.055em; line-height: .86; }
+.hero h1 .line { display: block; }
+.hero h1 .line:first-child { animation: rise .9s var(--snappy) both; }
+.hero h1 .line:last-child { animation: rise .9s .12s var(--snappy) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(.25em) rotate(1.5deg); } }
+.hero-row { display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: end; justify-content: space-between; }
+.lede { max-width: 560px; font-size: clamp(18px, 1.7vw, 22px); color: var(--ink-2); line-height: 1.45; }
+.lede b { color: var(--ink); font-weight: 650; }
+.cta-col { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.fineprint { font-size: 13.5px; color: var(--ink-3); }
+
+/* the shift-shift dare */
+.dare { margin-top: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; font-size: 16px; color: var(--ink-2); }
+.dare .keys { display: flex; align-items: center; gap: 8px; }
+.bigcap {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 10px 16px; border-radius: 12px; font: 650 20px/1 var(--rounded); color: var(--ink);
+  background: var(--card-2); border: 1px solid var(--line); box-shadow: 0 3px 0 rgba(0,0,0,.35);
+  transition: transform .09s ease, box-shadow .09s ease, background .2s, color .2s;
+}
+.bigcap small { font: 500 11px/1 var(--font); color: var(--ink-3); }
+.bigcap.down { transform: translateY(3px); box-shadow: 0 0 0 rgba(0,0,0,0); background: linear-gradient(180deg, #ffe98a, var(--amber-2)); color: #1a0f00; }
+.bigcap.down small { color: rgba(26,15,0,.6); }
+.dare .plus { color: var(--ink-3); font-weight: 600; }
+.dare em { font-style: normal; color: var(--ink); font-weight: 600; }
+.tap-summon { display: none; }
+@media (hover: none) and (pointer: coarse) { .dare .keys, .dare .dare-text { display: none; } .tap-summon { display: inline-flex; } }
+
+/* ───────────── Demo stage ───────────── */
+.stage-section { padding: 26px 0 40px; }
+.stage-shell { container-type: inline-size; position: relative; border-radius: 26px; padding: 1px; background: linear-gradient(140deg, rgba(255,255,255,.28), rgba(255,255,255,.04) 40%, rgba(255,178,30,.35)); box-shadow: 0 50px 120px -40px rgba(75,47,209,.65), 0 20px 50px -20px rgba(0,0,0,.6); }
+.stage { position: relative; border-radius: 25px; overflow: hidden; background: #0d0920; touch-action: manipulation;
+  /* Same maths as fit() in JS, so the stage has its final height before scripts run (no layout shift). */
+  height: max(min(560px, 93.33cqw), 57cqw); }
+.stage-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; width: var(--W, 1120px); height: var(--H, 640px); transform: scale(var(--s, 1)); }
+.wallpaper { position: absolute; inset: 0; background:
+  radial-gradient(60% 70% at 18% 20%, rgba(110,91,255,.9), transparent 60%),
+  radial-gradient(50% 60% at 85% 85%, rgba(255,140,20,.55), transparent 60%),
+  radial-gradient(70% 80% at 70% 10%, rgba(42,26,122,.95), transparent 70%),
+  linear-gradient(160deg, #241465, #0f0a2c 60%, #1c0f3a); }
+.wallpaper::after { content: ""; position: absolute; inset: 0; background:
+  repeating-radial-gradient(circle at 30% 120%, rgba(255,255,255,.05) 0 2px, transparent 2px 46px); mix-blend-mode: overlay; }
+.menubar { position: absolute; inset: 0 0 auto; height: 30px; display: flex; align-items: center; gap: 18px; padding: 0 16px; font: 600 13px/1 var(--font); color: rgba(255,255,255,.92); background: rgba(20,12,48,.35); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.menubar .app { font-weight: 750; }
+.menubar .muted { font-weight: 500; opacity: .85; }
+.menubar .right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+.menubar svg { width: 15px; height: 15px; }
+.mb-bolt { width: 26px; height: 22px; display: grid; place-items: center; border-radius: 6px; transition: background .2s; }
+.mb-bolt.lit { background: rgba(255,255,255,.22); }
+.dock { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 10px; padding: 8px 12px; border-radius: 22px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+.dock i { width: 44px; height: 44px; border-radius: 12px; display: block; }
+.dock i:nth-child(1) { background: linear-gradient(160deg, #5ac8fa, #007aff); }
+.dock i:nth-child(2) { background: linear-gradient(160deg, #ffd60a, #ff9f0a); }
+.dock i:nth-child(3) { background: linear-gradient(160deg, #30d158, #0a8f3a); }
+.dock i:nth-child(4) { background: linear-gradient(160deg, #bf5af2, #6e2ad6); }
+.dock i:nth-child(5) { background: linear-gradient(160deg, #ff6482, #d70015); }
+.dock .zt { background: none; }
+
+/* ───────────── Launcher (mirrors LauncherView.swift) ───────────── */
+.lx { position: absolute; left: 50%; top: 18%; width: min(680px, calc(var(--W, 1120px) - 60px)); transform: translateX(-50%); z-index: 5; pointer-events: none; }
+.lx-card {
+  border-radius: 22px; background: var(--lx-bg); color: var(--lx-ink); border: 1px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(34px) saturate(1.7); -webkit-backdrop-filter: blur(34px) saturate(1.7);
+  box-shadow: 0 14px 56px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.18);
+  transform-origin: 50% 0; opacity: 0; transform: translateY(-6px) scale(.96); transition: opacity .09s var(--ease-in), transform .09s var(--ease-in);
+  overflow: hidden;
+}
+.lx.open { pointer-events: auto; }
+.lx.open .lx-card { opacity: 1; transform: none; transition: opacity .2s var(--snappy), transform .2s var(--snappy); }
+.lx-input { display: flex; align-items: center; gap: 12px; padding: 0 20px; min-height: 62px; transition: min-height .16s var(--snappy); }
+.lx.multi .lx-input { align-items: flex-start; }
+.lx-mode { width: 26px; height: 62px; display: grid; place-items: center; flex: none; color: var(--violet); transition: color .2s; }
+.lx-mode svg { width: 22px; height: 22px; transition: transform .2s var(--snappy), opacity .2s; }
+.lx-mode.pop svg { animation: pop .26s var(--snappy); }
+@keyframes pop { 0% { transform: translateY(5px) scale(.6); opacity: 0; } }
+.lx-mode[data-mode=create] { color: var(--green); }
+.lx-mode[data-mode=search], .lx-mode[data-mode=issue], .lx-mode[data-mode=project] { color: var(--lx-ink-2); }
+.lx-field { position: relative; flex: 1; min-width: 0; }
+.lx-field textarea, .lx-ghost {
+  font: 400 22px/26px var(--font); letter-spacing: -.01em; padding: 18px 0; margin: 0; border: 0; width: 100%;
+  white-space: pre; overflow: hidden;
+}
+.lx-field textarea { display: block; resize: none; background: transparent; color: var(--lx-ink); outline: none; height: 62px; caret-color: var(--amber-2); }
+.lx-field textarea::placeholder { color: var(--lx-ink-3); }
+.lx-ghost { position: absolute; inset: 0; pointer-events: none; color: var(--lx-ink-3); }
+.lx-ghost .typed { color: transparent; }
+.lx.multi .lx-field textarea { font-size: 15px; line-height: 21px; padding: 16px 0; white-space: pre-wrap; overflow-y: auto; }
+.lx.multi .lx-ghost { display: none; }
+.lx-trail { height: 62px; display: flex; align-items: center; flex: none; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--lx-ink-3); border-top-color: var(--lx-ink); animation: rot .7s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg); } }
+.kc { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 5px; background: var(--lx-cap); font: 500 11px/1 var(--rounded); color: var(--lx-ink-2); }
+.lx-images { display: flex; gap: 8px; padding: 6px 58px 12px; }
+.lx-images:empty { display: none; }
+.thumb { position: relative; width: 72px; height: 52px; border-radius: 8px; overflow: visible; animation: pop .22s var(--snappy); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.2); }
+.thumb button { position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 11px; line-height: 18px; padding: 0; cursor: pointer; }
+.lx-body { border-top: 1px solid var(--lx-line); }
+.lx-body[hidden] { display: none; }
+.lx-rows { position: relative; padding: 8px; display: flex; flex-direction: column; gap: 2px; max-height: 400px; overflow-y: auto; scrollbar-width: none; }
+.lx-rows:empty { display: none; }
+.lx-sel { position: absolute; left: 8px; right: 8px; height: 44px; border-radius: 10px; background: var(--lx-sel); transition: transform .14s var(--snappy), opacity .14s; pointer-events: none; }
+.row { position: relative; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 10px; border-radius: 10px; cursor: default; animation: fadein .16s ease both; }
+.row.kept { animation: none; }
+@keyframes fadein { from { opacity: 0; } }
+.row .ic { width: 28px; height: 28px; display: grid; place-items: center; flex: none; }
+.row .ic svg { width: 16px; height: 16px; }
+.row .t { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .s { font-size: 12px; color: var(--lx-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .col { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.row .grow { flex: 1; }
+.row .id { font: 500 12.5px/1 var(--mono); color: var(--lx-ink-2); min-width: 84px; }
+.row .sum { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.row.resolved .sum { color: var(--lx-ink-2); text-decoration: line-through; text-decoration-color: var(--lx-ink-3); }
+.row .kc { opacity: 0; }
+.row.sel .kc { opacity: 1; }
+.badge { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; font: 700 11px/1 var(--rounded); color: #fff; }
+.row.disabled { opacity: .55; }
+.lx-footer { display: flex; align-items: center; gap: 14px; height: 32px; padding: 0 16px; font-size: 11.5px; color: var(--lx-ink-2); background: rgba(255,255,255,.03); white-space: nowrap; }
+.lx-footer .hint { overflow: hidden; text-overflow: ellipsis; }
+.lx-footer .err { color: #ffb340; }
+.lx-footer .keys { margin-left: auto; display: flex; gap: 14px; align-items: center; }
+.lx-footer .keys span { display: flex; gap: 4px; align-items: center; }
+
+/* ───────────── Mock browser ───────────── */
+.bw { position: absolute; left: 50%; top: 52px; width: min(820px, calc(var(--W, 1120px) - 80px)); height: calc(var(--H, 640px) - 120px); z-index: 4;
+  transform: translateX(-50%) translateY(26px) scale(.97); opacity: 0; pointer-events: none; transition: opacity .22s ease, transform .32s var(--snappy);
+  border-radius: 14px; overflow: hidden; background: var(--page-bg); color: var(--page-ink); box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 .5px rgba(0,0,0,.4); }
+.bw.show { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+.bw-bar { height: 44px; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: #f3f1f8; border-bottom: 1px solid var(--page-line); }
+.bw-dots { display: flex; gap: 8px; }
+.bw-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--red); }
+.bw-dots i:nth-child(2) { background: var(--yellow); }
+.bw-dots i:nth-child(3) { background: var(--mint); }
+.bw-url { flex: 1; max-width: 520px; margin: 0 auto; height: 28px; border-radius: 8px; background: #fff; border: 1px solid var(--page-line); display: flex; align-items: center; gap: 8px; padding: 0 12px; font: 13px/1 var(--font); color: var(--page-ink-2); white-space: nowrap; overflow: hidden; }
+.bw-url b { color: var(--page-ink); font-weight: 500; }
+.bw-close { border: 0; background: none; font-size: 18px; color: var(--page-ink-2); cursor: pointer; padding: 4px 8px; }
+.bw-page { height: calc(100% - 44px); overflow: auto; padding: 26px 32px; font-size: 14px; }
+.pg-top { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--page-ink-2); margin-bottom: 10px; }
+.pg-id { font: 600 13px/1 var(--mono); color: var(--violet-deep); background: #efecff; padding: 6px 8px; border-radius: 6px; }
+.pg-state { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eef9f0; color: #187a32; }
+.pg-state.open { background: #fff4e5; color: #a65b00; }
+.pg-state.progress { background: #e9f2ff; color: #1859c9; }
+.pg-title { font-size: 24px; font-weight: 750; letter-spacing: -.02em; line-height: 1.2; margin: 6px 0 16px; }
+.pg-desc { white-space: pre-wrap; line-height: 1.6; color: #2f2947; }
+.pg-desc img { max-width: 340px; border-radius: 10px; margin-top: 12px; box-shadow: 0 0 0 1px var(--page-line), 0 8px 24px rgba(0,0,0,.08); }
+.pg-meta { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--page-line); font-size: 13px; color: var(--page-ink-2); }
+.pg-meta b { color: var(--page-ink); font-weight: 550; }
+.pg-list { display: flex; flex-direction: column; }
+.pg-list div { display: flex; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--page-line); align-items: center; }
+.pg-list span:first-child { font: 500 12.5px/1 var(--mono); color: var(--violet-deep); min-width: 86px; }
+.pg-h { font-size: 20px; font-weight: 750; margin-bottom: 14px; letter-spacing: -.02em; }
+.pg-note { margin-top: 14px; color: var(--page-ink-2); font-size: 12.5px; }
+
+/* toast + keystroke HUD */
+.toast { position: absolute; left: 50%; top: 44px; z-index: 6; transform: translate(-50%, -16px); opacity: 0; transition: .25s var(--snappy); padding: 10px 16px; border-radius: 999px; background: rgba(20,14,40,.85); color: #fff; font: 600 14px/1 var(--font); display: flex; gap: 8px; align-items: center; backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast i { width: 18px; height: 18px; border-radius: 50%; background: var(--green); display: grid; place-items: center; color: #fff; font-style: normal; font-size: 12px; }
+.hud { position: absolute; left: 50%; bottom: 84px; z-index: 7; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: none; }
+.hud span { padding: 12px 18px; border-radius: 14px; background: rgba(10,6,24,.72); color: #fff; font: 650 22px/1 var(--rounded); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.14); animation: hud 1.1s ease forwards; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+@keyframes hud { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+.caption { position: absolute; left: 24px; bottom: 80px; z-index: 6; max-width: 38%; padding: 12px 16px; border-radius: 14px; background: rgba(10,6,24,.55); border: 1px solid rgba(255,255,255,.12); color: #fff; font: 500 15px/1.35 var(--font); backdrop-filter: blur(14px); transition: opacity .25s; }
+.caption b { color: var(--amber-1); font-weight: 650; }
+.caption:empty { opacity: 0; }
+
+/* chapters / controls under the stage */
+.chapters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; align-items: center; }
+.chap { position: relative; overflow: hidden; display: inline-flex; gap: 8px; align-items: center; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 14px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.chap .n { font: 600 11px/1 var(--mono); opacity: .6; }
+.chap.active { color: var(--ink); border-color: rgba(255,178,30,.55); background: rgba(255,178,30,.12); }
+.chap.done { color: var(--ink); }
+.chap.active::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--amber-2); transform-origin: left; animation: chapbar var(--dur, 6s) linear forwards; }
+@keyframes chapbar { from { transform: scaleX(0); } }
+.stage-ctl { margin-left: auto; display: flex; gap: 8px; }
+@media (max-width: 640px) {
+  .chapters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding: 0 var(--gutter) 4px; }
+  .chap { flex: none; }
+}
+.yourturn { display: none; margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px dashed rgba(255,178,30,.45); font-size: 15px; color: var(--ink-2); gap: 10px; flex-wrap: wrap; align-items: center; }
+.yourturn.show { display: flex; }
+.yourturn b { color: var(--ink); }
+.try { border: 1px solid var(--line); background: var(--card-2); padding: 6px 10px; border-radius: 10px; font: 500 14px/1 var(--mono); cursor: pointer; color: var(--ink); }
+.try:hover { border-color: var(--amber-2); }
+
+/* zap flash */
+.zap { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0; }
+.zap.go { animation: zap .7s ease-out; }
+.zap svg { width: 100%; height: 100%; }
+.zap path { stroke-dasharray: 1200; stroke-dashoffset: 1200; }
+.zap.go path { animation: draw .22s ease-out forwards; }
+@keyframes zap { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.zap::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(255,228,92,.35), transparent 60%); }
+
+/* ───────────── Ticker ───────────── */
+.ticker { border-block: 1px solid var(--line); overflow: hidden; padding: 18px 0; margin: 30px 0 0; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.ticker-track { display: flex; gap: 34px; width: max-content; animation: tick 38s linear infinite; font: 600 clamp(20px, 2.4vw, 30px)/1 var(--mono); color: var(--ink-3); }
+.ticker-track span { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.ticker-track b { color: var(--ink); font-weight: 600; }
+.ticker-track i { font-style: normal; color: var(--accent-text); }
+@keyframes tick { to { transform: translateX(-50%); } }
+
+/* ───────────── Sections ───────────── */
+.sec { padding: clamp(80px, 12vh, 150px) 0 0; }
+.sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 44px; }
+.sec-head p { max-width: 430px; color: var(--ink-2); font-size: 18px; }
+
+.beats { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+.beat { position: relative; padding: 26px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; gap: 12px; min-height: 250px; }
+.beat::before { content: attr(data-n); position: absolute; right: 18px; top: 6px; font: 800 86px/1 var(--font); letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 1px var(--line); }
+.beat .keys { display: flex; gap: 6px; flex-wrap: wrap; font-size: 17px; }
+.beat p { color: var(--ink-2); font-size: 16px; }
+.beat .watch { margin-top: auto; align-self: flex-start; background: none; border: 0; padding: 0; color: var(--accent-text); font-weight: 650; cursor: pointer; font-size: 15px; }
+.beat:hover { border-color: rgba(255,178,30,.35); }
+
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 820px) { .versus { grid-template-columns: 1fr; } }
+.vs { padding: 30px; border-radius: 24px; border: 1px solid var(--line); background: var(--card); }
+.vs.win { background: linear-gradient(160deg, rgba(110,91,255,.22), rgba(255,178,30,.10)); border-color: rgba(255,178,30,.4); }
+.vs .big { font: 850 clamp(80px, 12vw, 150px)/.85 var(--font); letter-spacing: -.06em; }
+.vs.win .big { background: linear-gradient(100deg, var(--amber-1), var(--amber-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.vs .unit { font-size: 18px; color: var(--ink-2); margin: 6px 0 22px; }
+.vs ol { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 7px; font-size: 15.5px; color: var(--ink-2); }
+.vs li { counter-increment: s; position: relative; padding-left: 32px; }
+.vs li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: .35em; font: 500 12px/1 var(--mono); color: var(--ink-3); }
+.vs.win li { color: var(--ink); }
+.vs-note { margin-top: 16px; color: var(--ink-3); font-size: 14px; }
+
+.speak { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+.speak > div { padding: 22px 4px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.speak code { font: 600 clamp(18px, 2vw, 24px)/1.25 var(--mono); color: var(--ink); }
+.speak code i { font-style: normal; color: var(--accent-text); }
+.speak span { color: var(--ink-2); font-size: 15.5px; }
+
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+.step { padding: 26px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.step .num { font: 700 13px/1 var(--mono); color: var(--accent-text); }
+.step p { color: var(--ink-2); font-size: 15.5px; }
+.ill { height: 168px; border-radius: 16px; background: linear-gradient(160deg, #ece9fb, #dcd6fb); position: relative; overflow: hidden; display: grid; place-items: center; color: #1b1530; }
+@media (prefers-color-scheme: dark) { .ill { background: linear-gradient(160deg, #1d1640, #120d2b); color: #fff; } }
+.ill-dmg { display: flex; align-items: center; gap: 22px; }
+.ill-dmg svg { width: 64px; height: 64px; }
+.ill-dmg .arrow { width: 70px; height: 30px; }
+.ill-dmg .folder { width: 66px; height: 54px; border-radius: 8px; background: linear-gradient(180deg, #74c7ff, #3a9bf0); position: relative; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+.ill-dmg .folder::before { content: ""; position: absolute; left: 4px; top: -7px; width: 26px; height: 10px; border-radius: 4px 4px 0 0; background: #74c7ff; }
+.ill-dmg .folder::after { content: "A"; position: absolute; inset: 0; display: grid; place-items: center; font: 800 22px/1 var(--font); color: rgba(255,255,255,.75); }
+.pane { width: 86%; background: rgba(255,255,255,.92); color: #1b1530; border-radius: 12px; padding: 14px 16px; font-size: 12.5px; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+.pane .row2 { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.pane .t2 { font-weight: 650; margin-bottom: 6px; }
+.pane .msg { color: #6b6585; }
+.pane .oa { padding: 6px 12px; border-radius: 7px; background: #fff; border: 1px solid #d7d2ea; font-weight: 600; white-space: nowrap; position: relative; }
+.pane .oa::after { content: ""; position: absolute; inset: -6px; border-radius: 11px; border: 2px solid var(--amber-2); animation: ping 1.6s ease-out infinite; }
+@keyframes ping { 0% { opacity: 1; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.25); } }
+.pane .field { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #eeeaf8; white-space: nowrap; }
+.pane .field span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pane .field:last-child { border: 0; }
+.pane .field span:last-child { color: #6b6585; }
+.req { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.req span { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 14px; color: var(--ink-2); }
+
+.privacy { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.privacy div { padding: 24px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); }
+.privacy b { display: block; font-size: 18px; margin-bottom: 6px; letter-spacing: -.01em; }
+.privacy p { color: var(--ink-2); font-size: 15.5px; }
+
+.finale { padding: clamp(110px, 16vh, 190px) 0 clamp(70px, 10vh, 120px); text-align: center; overflow: clip; }
+.finale .ghostkeys { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: -1; font: 850 clamp(140px, 30vw, 420px)/1 var(--font); letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 1.5px rgba(110,91,255,.35); white-space: nowrap; }
+.finale h2 { font-size: clamp(44px, 7.5vw, 110px); max-width: 14ch; margin: 0 auto 30px; }
+.finale .cta-row { justify-content: center; }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 50px; font-size: 14px; color: var(--ink-3); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; }
+footer p { max-width: 640px; }
+footer a { color: var(--ink-2); }
+
+/* scroll-driven reveals (progressive enhancement) */
+@supports (animation-timeline: view()) {
+  .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 5% cover 28%; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(40px) scale(.98); filter: blur(6px); } }
+  .stage-shell { animation: tilt linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+  @keyframes tilt { from { transform: perspective(1600px) rotateX(14deg) scale(.94); opacity: .4; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .reveal, .stage-shell { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#demo">Skip to the live demo</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- App icon, redrawn from scripts/assets/draw.swift (1024 grid, y flipped). -->
+    <symbol id="zt-icon" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="zt-bg" x1="100" y1="100" x2="924" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6E5BFF"/><stop offset=".5" stop-color="#4B2FD1"/><stop offset="1" stop-color="#2A1A7A"/></linearGradient>
+        <radialGradient id="zt-hi" cx="512" cy="100" r="620" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <linearGradient id="zt-tk" x1="0" y1="-175" x2="0" y2="175" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E9E6FF"/></linearGradient>
+        <linearGradient id="zt-bolt" x1="520" y1="254" x2="850" y2="724" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFE45C"/><stop offset=".5" stop-color="#FFB21E"/><stop offset="1" stop-color="#FF7A00"/></linearGradient>
+        <mask id="zt-notch" maskUnits="userSpaceOnUse" x="-400" y="-300" width="800" height="600"><rect x="-400" y="-300" width="800" height="600" fill="#fff"/><circle cx="-300" cy="0" r="52"/><circle cx="300" cy="0" r="52"/></mask>
+        <filter id="zt-sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#12083F" flood-opacity=".55"/></filter>
+        <filter id="zt-bsh" x="-30%" y="-20%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="15" flood-color="#5A2A00" flood-opacity=".5"/></filter>
+      </defs>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#zt-bg)"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#zt-hi)"/>
+      <g transform="translate(512 522) rotate(-12)" filter="url(#zt-sh)">
+        <g mask="url(#zt-notch)">
+          <rect x="-300" y="-175" width="600" height="350" rx="44" fill="url(#zt-tk)"/>
+          <line x1="150" y1="-135" x2="150" y2="135" stroke="#4B2FD1" stroke-opacity=".35" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 30"/>
+          <g fill="#4B2FD1" fill-opacity=".18">
+            <rect x="-230" y="-96" width="246" height="32" rx="16"/>
+            <rect x="-230" y="-26" width="180.4" height="32" rx="16"/>
+            <rect x="-230" y="44" width="213.2" height="32" rx="16"/>
+          </g>
+        </g>
+      </g>
+      <polygon points="718,254 559.6,521.9 668.5,521.9 638.8,724 810.4,446.7 698.2,446.7" fill="url(#zt-bolt)" stroke="#fff" stroke-opacity=".9" stroke-width="14" stroke-linejoin="round" filter="url(#zt-bsh)"/>
+    </symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.4 2 4.6 13.3c-.3.4 0 .9.5.9h5.6l-1.2 7.1c-.1.6.6.9 1 .4l8.8-11.3c.3-.4 0-.9-.5-.9h-5.6l1.2-7.1c.1-.6-.6-.9-1-.4Z" fill="currentColor"/></symbol>
+    <symbol id="i-num" viewBox="0 0 24 24"><path d="M9.5 3 7.5 21M16.5 3l-2 18M4 8.5h17M3 15.5h17" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4l2 2h7A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7v10M7 12h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M10 14 16 8m-5 0h5v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+    <symbol id="i-dashed" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3.2" fill="none"/></symbol>
+    <symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.5 12.3 3 3 6-6.3" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+    <symbol id="i-gh" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.6 1 1.6 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="ZapTicket home"><svg aria-hidden="true"><use href="#zt-icon"/></svg>ZapTicket</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#tricks">Tricks</a><a href="#versus">Why</a><a href="#install">Install</a>
+      <a href="https://github.com/nikbjorken/zapticket">GitHub</a>
+    </nav>
+    <a class="btn btn-primary btn-sm js-dl" href="#"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="wrap hero-grid">
+      <p class="eyebrow">A tiny Mac launcher for YouTrack</p>
+      <h1><span class="line">Two Shift keys.</span><span class="line grad-text">Every ticket.</span></h1>
+      <div class="hero-row">
+        <p class="lede">Press both Shift keys, type a few letters, hit Enter. You land on <b>the issue</b>, <b>the search</b>, or <b>a brand-new ticket</b> — screenshots and all. No tab hunting. No click marathons.</p>
+        <div class="cta-col">
+          <div class="cta-row">
+            <a class="btn btn-primary js-dl" href="#"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download for macOS</a>
+            <a class="btn btn-ghost" href="https://github.com/nikbjorken/zapticket"><svg aria-hidden="true"><use href="#i-gh"/></svg>Source</a>
+          </div>
+          <p class="fineprint">Free &amp; open source (MIT) · macOS 14+ · Apple silicon &amp; Intel</p>
+        </div>
+      </div>
+      <div class="dare" id="dare">
+        <span class="dare-text">Go on — press</span>
+        <span class="keys" aria-hidden="true">
+          <span class="bigcap" id="capL"><small>left</small>⇧</span><span class="plus">+</span><span class="bigcap" id="capR"><small>right</small>⇧</span>
+        </span>
+        <span class="dare-text"><em>together.</em> Yes, right here, on this page.</span>
+        <button class="btn btn-ghost btn-sm tap-summon" id="tapSummon" type="button">⚡ Tap to summon the launcher</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage-section" id="demo" aria-label="Live ZapTicket demo">
+    <div class="wrap">
+      <div class="stage-shell">
+        <div class="stage" id="stage">
+          <div class="stage-inner" id="stageInner">
+            <div class="wallpaper" aria-hidden="true"></div>
+            <div class="menubar" aria-hidden="true">
+              <span class="app">Code</span><span class="muted">File</span><span class="muted">Edit</span><span class="muted">View</span>
+              <span class="right">
+                <span class="mb-bolt" id="mbBolt"><svg><use href="#i-bolt"/></svg></span>
+                <svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.6" fill="currentColor"/></svg>
+                <svg viewBox="0 0 28 14" style="width:24px"><rect x="1" y="1" width="22" height="12" rx="3.5" stroke="currentColor" stroke-width="1.5" fill="none" opacity=".6"/><rect x="3" y="3" width="15" height="8" rx="2" fill="currentColor"/><rect x="24.5" y="4.5" width="2" height="5" rx="1" fill="currentColor" opacity=".6"/></svg>
+                <span id="clock">9:41</span>
+              </span>
+            </div>
+
+            <div class="bw" id="bw" role="dialog" aria-label="YouTrack in your browser (illustration)">
+              <div class="bw-bar">
+                <div class="bw-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                <div class="bw-url" id="bwUrl"></div>
+                <button class="bw-close" id="bwClose" type="button" aria-label="Close browser">✕</button>
+              </div>
+              <div class="bw-page" id="bwPage"></div>
+            </div>
+
+            <div class="lx" id="lx">
+              <div class="lx-card">
+                <div class="lx-input">
+                  <span class="lx-mode" id="lxMode" data-mode="idle" aria-hidden="true"><svg><use href="#i-bolt"/></svg></span>
+                  <div class="lx-field">
+                    <div class="lx-ghost" aria-hidden="true"><span class="typed" id="lxTyped"></span><span id="lxGhost"></span></div>
+                    <textarea id="lxInput" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="ZapTicket command. Try a project like pa, an issue ID like WEB-1042, or a question mark to search." placeholder="Project, issue ID, or ? to search"></textarea>
+                  </div>
+                  <span class="lx-trail" id="lxTrail"></span>
+                </div>
+                <div class="lx-images" id="lxImages"></div>
+                <div class="lx-body" id="lxBody" hidden>
+                  <div class="lx-rows" id="lxRows" role="listbox" aria-label="Results"></div>
+                  <div class="lx-footer"><span class="hint" id="lxHint"></span><span class="keys" id="lxKeys"></span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="toast" id="toast" role="status"><i>✓</i><span id="toastText"></span></div>
+            <div class="caption" id="caption" aria-live="polite"></div>
+            <div class="hud" id="hud" aria-hidden="true"></div>
+            <div class="dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><svg class="zt" width="44" height="44"><use href="#zt-icon"/></svg></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chapters" id="chapters" role="group" aria-label="Demo chapters"></div>
+      <div class="yourturn" id="yourturn">
+        <b>Your turn.</b> It's the real command language, running in your browser. Try:
+        <button class="try" data-try="pa">pa ⇥</button>
+        <button class="try" data-try="? rate limit">? rate limit</button>
+        <button class="try" data-try="WEB-1042">WEB-1042</button>
+        <button class="try" data-try="API Webhooks drop on retry: ">API Title: details</button>
+        <span>— then Enter. Paste a screenshot while creating, or ⌥↩ for new lines.</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track" id="ticker"></div>
+  </div>
+
+  <section class="sec" id="tricks">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2>Six tricks.<br><span class="grad-text">Zero mouse.</span></h2>
+        <p>Everything below is happening in the demo above — tap “Watch” to jump to it. Same rules as the app, down to the keystroke.</p>
+      </div>
+      <div class="beats" id="beats"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="versus">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2>Filing a bug<br>with a screenshot.</h2>
+        <p>Same bug, same screenshot, two ways. We counted every step — go ahead and count yours.</p>
+      </div>
+      <div class="versus">
+        <div class="vs reveal">
+          <div class="big">11</div>
+          <div class="unit">steps in the browser · 2 app switches</div>
+          <ol>
+            <li>Switch to your browser</li><li>Find (or open) the YouTrack tab</li><li>Click “New issue”</li>
+            <li>Open the project picker</li><li>Find and pick the project</li><li>Click into the title, type it</li>
+            <li>Click into the description, type it</li><li>Find the screenshot on your desktop</li><li>Drag it into the issue</li>
+            <li>Click “Create”</li><li>Switch back to what you were doing</li>
+          </ol>
+        </div>
+        <div class="vs win reveal">
+          <div class="big">4</div>
+          <div class="unit">steps with ZapTicket · from wherever you are</div>
+          <ol>
+            <li>Press <span class="cap">⇧</span> + <span class="cap">⇧</span></li>
+            <li>Type <span class="cap">pa</span> <span class="cap">⇥</span> — project picked</li>
+            <li>Type <code>Title: details</code>, <span class="cap">⌥↩</span> for more lines, <span class="cap">⌘V</span> the screenshot</li>
+            <li>Hit <span class="cap">↩</span> — created, attached, opened</li>
+          </ol>
+          <p class="vs-note">Steps counted, not timed. Your hands never leave the keyboard.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="speak">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2>Speak<br><span class="grad-text">ZapTicket.</span></h2>
+        <p>The whole language fits on a sticky note. You'll know it by lunch.</p>
+      </div>
+      <div class="speak reveal">
+        <div><code>pa<i>⇥</i></code><span>Two letters, Tab — the project is picked for you.</span></div>
+        <div><code>WEB-1042<i>↩</i></code><span>An issue ID opens the issue. Lowercase is fine.</span></div>
+        <div><code>PAY<i>↩</i></code><span>A project on its own opens the project page.</span></div>
+        <div><code>? rate limit</code><span>Search everything, with results as you type.</span></div>
+        <div><code>API ? 429</code><span>Search inside one project.</span></div>
+        <div><code>API Title<i>:</i> details</code><span>Create an issue. <span class="cap">⌥↩</span> for new lines, <span class="cap">⌘V</span> for screenshots.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="install">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2>Up and zapping<br>in a minute.</h2>
+        <p>No account, no sign-up, no installer wizard. Just you, your YouTrack, and two Shift keys.</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal">
+          <div class="ill" aria-hidden="true"><div class="ill-dmg"><svg><use href="#zt-icon"/></svg>
+            <svg class="arrow" viewBox="0 0 70 30"><path d="M4 20Q35 2 62 18" stroke="#5B43E8" stroke-width="4" fill="none" stroke-linecap="round"/><path d="m50 9 13 9-15 4" stroke="#5B43E8" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="folder"></div></div></div>
+          <span class="num">01</span><h3>Drag it to Applications</h3>
+          <p><a class="js-dl" href="#">Download ZapTicket.dmg</a>, open it, and drag the bolt onto the folder. Classic.</p>
+        </div>
+        <div class="step reveal">
+          <div class="ill" aria-hidden="true"><div class="pane"><div class="t2">Privacy &amp; Security</div><div class="row2"><span class="msg">“ZapTicket” was blocked to protect your Mac.</span><span class="oa">Open Anyway</span></div></div></div>
+          <span class="num">02</span><h3>Say “Open Anyway” — once</h3>
+          <p>This build isn't notarized by Apple yet, so macOS asks first. Open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>. You'll never see it again.</p>
+        </div>
+        <div class="step reveal">
+          <div class="ill" aria-hidden="true"><div class="pane"><div class="field"><span>URL</span><span>yourteam.youtrack.cloud</span></div><div class="field"><span>Token</span><span>••••••••••••</span></div><div class="field"><span>Input Monitoring</span><span style="color:#187a32">✓ Granted</span></div></div></div>
+          <span class="num">03</span><h3>Connect YouTrack</h3>
+          <p>Click the ⚡ in your menu bar, paste your YouTrack URL and a permanent token. Allow Input Monitoring so ZapTicket can tell left Shift from right Shift.</p>
+        </div>
+      </div>
+      <div class="req reveal"><span>Needs a YouTrack account + permanent token</span><span>macOS 14 Sonoma or later</span><span>Apple silicon &amp; Intel</span><span>Any shortcut you like — ⇧ + ⇧ is just the default</span></div>
+    </div>
+  </section>
+
+  <section class="sec" id="privacy">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <h2>Nosy?<br><span class="grad-text">Not even a little.</span></h2>
+        <p>ZapTicket talks to your YouTrack and nothing else.</p>
+      </div>
+      <div class="privacy">
+        <div class="reveal"><b>Token stays in your Keychain</b><p>Stored by macOS, sent only to your own YouTrack server.</p></div>
+        <div class="reveal"><b>Zero analytics</b><p>No telemetry in the app. No trackers, cookies or third-party scripts on this page either.</p></div>
+        <div class="reveal"><b>Listens for one chord</b><p>Input Monitoring is only used to spot both Shift keys going down. Nothing is logged or stored.</p></div>
+        <div class="reveal"><b>Open source</b><p>Every line is on GitHub under the MIT license. Read it, fork it, improve it.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="finale">
+    <div class="ghostkeys" aria-hidden="true">⇧+⇧</div>
+    <div class="wrap">
+      <h2 class="reveal">Your next ticket is <span class="grad-text">two keys away.</span></h2>
+      <div class="cta-row reveal">
+        <a class="btn btn-primary js-dl" href="#"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download ZapTicket</a>
+        <a class="btn btn-ghost" href="https://github.com/nikbjorken/zapticket"><svg aria-hidden="true"><use href="#i-gh"/></svg>Star on GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 Niklas Bjorken · <a href="https://github.com/nikbjorken/zapticket/blob/main/LICENSE">MIT License</a> · Provided “as is”, without warranty of any kind. The demo above is an illustration with made-up projects and issues; nothing you type leaves your browser.</p>
+    <p>ZapTicket is an independent project, not affiliated with or endorsed by JetBrains. YouTrack is a trademark of JetBrains s.r.o.</p>
+  </div>
+</footer>
+
+<div class="zap" id="zap" aria-hidden="true"><svg viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">
+  <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <path d="M640 -30 L470 210 L560 214 L400 390 L500 396 L330 640" stroke="#FFE45C" stroke-width="10" fill="none" stroke-linejoin="miter" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M640 -30 L470 210 L560 214 L400 390 L500 396 L330 640" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="miter"/>
+</svg></div>
+
+<script>
+/*@PARSER@*/
+</script>
+<script>
+(() => {
+"use strict";
+const DOWNLOAD_URL = "https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg";
+const BASE = "https://yourteam.youtrack.cloud";
+const $ = id => document.getElementById(id);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+document.querySelectorAll(".js-dl").forEach(a => a.href = DOWNLOAD_URL);
+
+/* ───────── Made-up workspace (generic software company) ───────── */
+const PROJECTS = [
+  ["API", "Public API"], ["WEB", "Web App"], ["IOS", "iOS App"], ["AND", "Android App"], ["PAY", "Payments"],
+  ["AUTH", "Identity & Access"], ["DATA", "Data Platform"], ["INFRA", "Infrastructure"], ["DS", "Design System"],
+  ["DOCS", "Developer Docs"], ["SUP", "Customer Support"], ["GROW", "Growth Experiments"],
+].map(([shortName, name], i) => ({ id: "0-" + (i + 1), shortName, name }));
+
+const S = { open: "Open", prog: "In Progress", fixed: "Fixed" };
+let ISSUES = [
+  ["API-2287", "Rate limiter returns 500 instead of 429 under burst traffic", S.open],
+  ["API-2281", "Pagination cursor skips items when sorting by updated", S.prog],
+  ["API-2276", "Add Retry-After header to throttled responses", S.open],
+  ["API-2264", "Webhook signatures fail for payloads over 1 MB", S.fixed],
+  ["API-2259", "Document rate limit headers in the OpenAPI spec", S.open],
+  ["API-2251", "GraphQL depth limit too strict for nested orders", S.open],
+  ["WEB-1042", "Checkout button unresponsive on Safari 18", S.prog],
+  ["WEB-1039", "Dark mode: date picker text is unreadable", S.open],
+  ["WEB-1035", "Rate limit banner overlaps the navigation bar", S.open],
+  ["WEB-1028", "Lazy-load avatars in the team list", S.fixed],
+  ["WEB-1019", "Settings page loses unsaved changes on back", S.open],
+  ["IOS-731", "Dark mode flicker on cold launch", S.open],
+  ["IOS-728", "Face ID prompt shows twice after update", S.prog],
+  ["IOS-720", "Widget shows a stale balance after midnight", S.open],
+  ["AND-612", "Push notifications delayed on Pixel 9", S.open],
+  ["AND-605", "Crash when rotating during photo upload", S.fixed],
+  ["PAY-317", "Refunds are off by one cent for SEK", S.open],
+  ["PAY-312", "Retry failed card payments with exponential backoff", S.prog],
+  ["PAY-309", "Apple Pay sheet times out on slow networks", S.open],
+  ["PAY-301", "Surface rate limit errors from the card processor", S.fixed],
+  ["AUTH-204", "SSO login loops when the session cookie expires", S.prog],
+  ["AUTH-199", "Rate limit password reset emails per account", S.open],
+  ["DATA-158", "Nightly export job exceeds its memory limit", S.open],
+  ["DATA-151", "Backfill event timestamps in UTC", S.fixed],
+  ["INFRA-442", "Rotate TLS certificates before Dec 15", S.open],
+  ["INFRA-437", "Autoscaling lags behind traffic spikes", S.prog],
+  ["DS-88", "Button focus ring fails contrast in dark mode", S.open],
+  ["DS-85", "Add size tokens for compact tables", S.open],
+  ["DOCS-97", "SDK quickstart uses the deprecated auth flow", S.open],
+  ["SUP-530", "Customer can't log in after a password reset", S.open],
+  ["GROW-61", "A/B test: shorter onboarding checklist", S.prog],
+].map(([idReadable, summary, state], i) => ({ idReadable, summary, state, rank: i, project: idReadable.split("-")[0],
+  description: "Reported by the support team. Happens consistently on the latest release.\n\nSee the linked conversation for logs." }));
+
+/* Fake search over the made-up issues, understanding the same queries the app sends. */
+function fakeSearch(query) {
+  let q = query, project = null, recent = false;
+  const pm = q.match(/^project: (\S+)\s*/);
+  if (pm) { project = pm[1]; q = q.slice(pm[0].length); }
+  if (/sort by: updated desc$/.test(q)) { recent = true; q = q.replace(/sort by: updated desc$/, ""); }
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return ISSUES.filter(i => !project || i.project === project)
+    .filter(i => words.every(w => i.idReadable.toLowerCase().startsWith(w) ||
+      i.summary.toLowerCase().split(/[^\p{L}\p{N}]+/u).some(x => x.startsWith(w))))
+    .sort((a, b) => a.rank - b.rank).slice(0, recent ? 6 : 12);
+}
+
+/* ───────── Launcher model (port of LauncherModel.swift) ───────── */
+const L = { open: false, text: "", cmd: { type: "empty" }, rows: [], sel: 0, ghost: "", hint: null, error: null,
+            loading: false, images: [], didExecute: false };
+let searchToken = 0;
+
+const isMultiline = () => L.text.includes("\n");
+const isCreating = () => L.cmd.type === "createIssue";
+
+function setText(t) { L.text = t; recompute(); render(); }
+
+function recompute() {
+  searchToken++; L.loading = false; L.error = null; L.hint = null; L.ghost = ""; L.sel = 0;
+  const cmd = ZTParser.parse(L.text, PROJECTS); L.cmd = cmd;
+  switch (cmd.type) {
+    case "empty":
+      L.rows = []; L.hint = "Project name · Issue ID · ? to search everywhere"; break;
+    case "completingProject": {
+      const m = ZTParser.matchProjects(cmd.prefix, PROJECTS);
+      L.rows = m.map(p => ({ kind: "project", id: "p:" + p.id, p }));
+      if (!m.length) L.hint = `No project matches “${cmd.prefix}” · ? to search everywhere`;
+      updateGhost(); break;
+    }
+    case "unknownProject": {
+      const m = ZTParser.matchProjects(cmd.token, PROJECTS);
+      L.rows = m.map(p => ({ kind: "project", id: "p:" + p.id, p }));
+      L.hint = `No project “${cmd.token.toUpperCase()}”` + (m.length ? " · ⇥ to pick a suggestion" : ""); break;
+    }
+    case "openIssue": {
+      const id = cmd.id;
+      L.rows = [action("open", `Open ${id}`, null, "i-open", true, () => openPage({ kind: "issue", id }))];
+      const tok = searchToken;
+      later(60, () => { if (tok !== searchToken) return; const hit = ISSUES.find(i => i.idReadable === id);
+        if (hit) { L.rows = [{ kind: "issue", id: "i:" + id, issue: hit }]; render(); } });
+      break;
+    }
+    case "globalSearch":
+      if (!cmd.query) { L.rows = []; L.hint = "Search all issues"; }
+      else { L.rows = [searchAction(cmd.query, null)]; search(ZTParser.youTrackQuery(null, cmd.query)); }
+      break;
+    case "project": {
+      const p = cmd.project;
+      L.rows = [action("project", `Open ${p.name}`, `${p.shortName} project page`, "i-folder", true, () => openPage({ kind: "project", p }))];
+      L.hint = "? to search · Title: Description to create";
+      search(ZTParser.youTrackQuery(p, "")); break;
+    }
+    case "projectSearch":
+      L.rows = [searchAction(cmd.query, cmd.project)];
+      search(ZTParser.youTrackQuery(cmd.project, cmd.query)); break;
+    case "createIssue": {
+      const { project: p, summary, description } = cmd, valid = !!summary;
+      const firstLine = description.split("\n").find(Boolean) || "";
+      const note = L.images.length ? ` · ${L.images.length} image${L.images.length === 1 ? "" : "s"}` : "";
+      L.rows = [action("create", valid ? `Create “${summary}”` : `Create issue in ${p.shortName}`,
+        (description ? firstLine + (description.includes("\n") ? " …" : "") : `New ${p.shortName} issue · add “: description” or ⌥↩ for details`) + note,
+        "i-plus", valid, () => create(p, summary, description))];
+      L.hint = valid ? "⌥↩ new line · paste text or images" : "Type a title first"; break;
+    }
+  }
+}
+
+function action(key, title, subtitle, icon, enabled, run) { return { kind: "action", id: "a:" + key, title, subtitle, icon, enabled, run }; }
+function searchAction(query, project) {
+  const yt = ZTParser.youTrackQuery(project, query);
+  const title = !query ? `Recent issues in ${project ? project.shortName : "YouTrack"}` : `Search ${project ? project.shortName + " " : ""}for “${query}”`;
+  return action("search", title, "Open results in YouTrack", "i-search", true, () => openPage({ kind: "search", query: yt }));
+}
+function search(query) {
+  const tok = searchToken, actions = L.rows.slice();
+  later(80, () => {
+    if (tok !== searchToken) return;
+    L.loading = true; render();
+    later(110 + Math.random() * 120, () => {
+      if (tok !== searchToken) return;
+      const issues = fakeSearch(query);
+      L.loading = false;
+      L.rows = actions.concat(issues.map(i => ({ kind: "issue", id: "i:" + i.idReadable, issue: i })));
+      L.sel = Math.min(L.sel, Math.max(L.rows.length - 1, 0));
+      if (!issues.length && !L.hint) L.hint = "No matching issues";
+      render();
+    });
+  });
+}
+function updateGhost() {
+  const r = L.rows[L.sel];
+  L.ghost = (L.cmd.type === "completingProject" && r && r.kind === "project") ? ZTParser.ghostCompletion(L.cmd.prefix, r.p) : "";
+}
+const selectable = r => r.kind !== "action" || r.enabled;
+function move(d) {
+  const idx = L.rows.map((r, i) => selectable(r) ? i : -1).filter(i => i >= 0);
+  if (!idx.length) return;
+  const pos = Math.max(0, idx.indexOf(L.sel));
+  L.sel = idx[Math.min(Math.max(pos + d, 0), idx.length - 1)];
+  updateGhost(); render();
+}
+function tab() { const r = L.rows[L.sel]; if (r && r.kind === "project") accept(r.p); }
+function accept(p) {
+  const rest = L.cmd.type === "unknownProject" ? L.cmd.rest.trim() : "";
+  setText(p.shortName + " " + rest);
+}
+function submit() { activate(L.sel); }
+function activate(i) {
+  const r = L.rows[i];
+  if (!r) return bump();
+  if (r.kind === "project") accept(r.p);
+  else if (r.kind === "issue") openPage({ kind: "issue", id: r.issue.idReadable });
+  else if (r.enabled) r.run(); else bump();
+}
+function bump() { const c = document.querySelector(".lx-card"); c.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "translateX(0)" }], { duration: 220 }); }
+
+function create(p, summary, description) {
+  L.didExecute = true;
+  const n = Math.max(...ISSUES.filter(i => i.project === p.shortName).map(i => +i.idReadable.split("-")[1]), 0) + 1;
+  const issue = { idReadable: `${p.shortName}-${n}`, summary, state: S.open, rank: -1, project: p.shortName,
+                  description, images: L.images.slice() };
+  ISSUES = [issue, ...ISSUES.map(i => ({ ...i, rank: i.rank + 1 }))];
+  openPage({ kind: "issue", id: issue.idReadable, created: true });
+}
+
+/* ───────── Rendering ───────── */
+const el = { lx: $("lx"), input: $("lxInput"), typed: $("lxTyped"), ghost: $("lxGhost"), mode: $("lxMode"), trail: $("lxTrail"),
+  body: $("lxBody"), rows: $("lxRows"), hint: $("lxHint"), keys: $("lxKeys"), images: $("lxImages") };
+let renderedIds = "", lastMode = "";
+
+function modeOf(t) {
+  return ({ openIssue: "issue", globalSearch: "search", projectSearch: "search", project: "project", createIssue: "create" })[t] || "idle";
+}
+const modeIcon = { idle: "i-bolt", issue: "i-num", search: "i-search", project: "i-folder", create: "i-plus" };
+
+function stableHue(s) { // LauncherView.swift hashValueStable (djb2, Int64 wrap-around)
+  let h = 5381n; for (const ch of s) h = BigInt.asIntN(64, h * 33n + BigInt(ch.codePointAt(0)));
+  return Number((h < 0n ? -h : h) % 360n);
+}
+function hsb(h, s, b) { const l = b * (1 - s / 2), sl = (l === 0 || l === 1) ? 0 : (b - l) / Math.min(l, 1 - l); return `hsl(${h} ${(sl * 100).toFixed(1)}% ${(l * 100).toFixed(1)}%)`; }
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function rowHTML(r) {
+  if (r.kind === "project") {
+    const h = stableHue(r.p.shortName);
+    return `<span class="badge" style="background:linear-gradient(${hsb(h, .55, .95)},${hsb(h, .7, .75)})">${esc(r.p.shortName.slice(0, 2))}</span>
+      <span class="col grow"><span class="t" style="font-weight:650">${esc(r.p.shortName)}</span><span class="s">${esc(r.p.name)}</span></span><span class="kc">⇥</span>`;
+  }
+  if (r.kind === "action") {
+    return `<span class="ic" style="color:${r.enabled ? "var(--violet)" : "var(--lx-ink-3)"}"><svg><use href="#${r.icon}"/></svg></span>
+      <span class="col grow"><span class="t">${esc(r.title)}</span>${r.subtitle ? `<span class="s">${esc(r.subtitle)}</span>` : ""}</span>${r.enabled ? '<span class="kc">↩</span>' : ""}`;
+  }
+  const i = r.issue, done = i.state === S.fixed;
+  return `<span class="ic" style="color:${done ? "var(--green)" : "var(--lx-ink-2)"}"><svg><use href="#${done ? "i-done" : "i-dashed"}"/></svg></span>
+    <span class="id">${esc(i.idReadable)}</span><span class="sum">${esc(i.summary)}</span><span class="kc">↩</span>`;
+}
+
+function render() {
+  el.lx.classList.toggle("open", L.open);
+  el.lx.classList.toggle("multi", isMultiline());
+  if (el.input.value !== L.text) { el.input.value = L.text; el.input.setSelectionRange(L.text.length, L.text.length); }
+  el.typed.textContent = L.text; el.ghost.textContent = isMultiline() ? "" : L.ghost;
+
+  const mode = modeOf(L.cmd.type);
+  if (mode !== lastMode) {
+    el.mode.dataset.mode = mode; el.mode.innerHTML = `<svg><use href="#${modeIcon[mode]}"/></svg>`;
+    el.mode.classList.remove("pop"); void el.mode.offsetWidth; el.mode.classList.add("pop"); lastMode = mode;
+  }
+  el.trail.innerHTML = L.loading ? '<span class="spinner"></span>' : (L.ghost && !isMultiline() ? '<span class="kc">⇥</span>' : "");
+
+  // Editor height: one 62pt line, or 3+ lines of 15pt text up to 300pt (CommandField.swift).
+  if (isMultiline()) {
+    el.input.style.height = "auto";
+    el.input.style.height = Math.min(Math.max(el.input.scrollHeight, 21 * 3 + 32), 300) + "px";
+  } else el.input.style.height = "62px";
+
+  el.images.innerHTML = isCreating() ? L.images.map((src, k) =>
+    `<span class="thumb"><img src="${src}" alt="Pasted image ${k + 1}"><button type="button" data-rm="${k}" aria-label="Remove image">✕</button></span>`).join("") : "";
+
+  const showBody = L.rows.length || L.hint || L.error;
+  el.body.hidden = !showBody;
+  // Keyed update: existing rows stay put (no re-fade); only new rows animate in.
+  const ids = L.rows.map(r => r.id + (r.kind === "action" ? r.title + r.subtitle + r.enabled : "")).join("|");
+  if (ids !== renderedIds) {
+    const old = new Map([...el.rows.querySelectorAll(".row")].map(n => [n.dataset.key, n]));
+    let selBox = el.rows.querySelector(".lx-sel");
+    if (!selBox) { selBox = document.createElement("div"); selBox.className = "lx-sel"; selBox.setAttribute("aria-hidden", "true"); }
+    const frag = document.createDocumentFragment(); frag.appendChild(selBox);
+    L.rows.forEach((r, i) => {
+      const key = r.id + (r.kind === "action" ? "|" + r.title + "|" + r.subtitle + "|" + r.enabled : "");
+      let n = old.get(key);
+      if (n) { old.delete(key); n.classList.add("kept"); }
+      else { n = document.createElement("div"); n.setAttribute("role", "option"); n.dataset.key = key; n.innerHTML = rowHTML(r); }
+      n.className = `row ${n.classList.contains("kept") ? "kept" : ""} ${r.kind === "action" && !r.enabled ? "disabled" : ""} ${r.kind === "issue" && r.issue.state === S.fixed ? "resolved" : ""}`;
+      n.dataset.i = i; frag.appendChild(n);
+    });
+    el.rows.replaceChildren(...(L.rows.length ? [frag] : []));
+    renderedIds = ids;
+  }
+  const rows = el.rows.querySelectorAll(".row");
+  rows.forEach((n, i) => { n.classList.toggle("sel", i === L.sel); n.setAttribute("aria-selected", i === L.sel); });
+  const selBox = el.rows.querySelector(".lx-sel"), target = rows[L.sel];
+  if (selBox) {
+    if (target && selectable(L.rows[L.sel])) { selBox.style.opacity = 1; selBox.style.transform = `translateY(${target.offsetTop}px)`; selBox.style.top = "0";
+      // Keep the selected row visible inside the list only — never scroll the page.
+      const top = target.offsetTop, bottom = top + target.offsetHeight;
+      if (top < el.rows.scrollTop + 8) el.rows.scrollTop = top - 8;
+      else if (bottom > el.rows.scrollTop + el.rows.clientHeight - 8) el.rows.scrollTop = bottom - el.rows.clientHeight + 8; }
+    else selBox.style.opacity = 0;
+  }
+  el.hint.className = "hint" + (L.error ? " err" : "");
+  el.hint.textContent = L.error || L.hint || "";
+  const r = L.rows[L.sel];
+  const enter = !r ? "" : r.kind === "project" ? "Complete" : (r.kind === "action" && isCreating()) ? "Create" : "Open";
+  el.keys.innerHTML = L.rows.length ? `<span><span class="kc">↑</span><span class="kc">↓</span></span><span><span class="kc">↩</span>${enter}</span>` : "";
+}
+
+/* ───────── Mock browser ───────── */
+const bw = $("bw"), bwUrl = $("bwUrl"), bwPage = $("bwPage");
+function openPage(page) {
+  L.didExecute = true;
+  closeLauncher();
+  later(140, () => {
+    let url, html;
+    if (page.kind === "issue") {
+      const i = ISSUES.find(x => x.idReadable === page.id);
+      url = `${BASE}/issue/${page.id}`;
+      if (!i) html = `<div class="pg-h">${esc(page.id)}</div><p>This made-up workspace has no ${esc(page.id)} — but in your YouTrack, it'd open right here.</p>`;
+      else {
+        const cls = i.state === S.open ? "open" : i.state === S.prog ? "progress" : "";
+        const p = PROJECTS.find(x => x.shortName === i.project);
+        html = `<div class="pg-top"><span class="pg-id">${esc(i.idReadable)}</span><span class="pg-state ${cls}">${esc(i.state)}</span><span>${esc(p ? p.name : i.project)}</span></div>
+          <div class="pg-title">${esc(i.summary)}</div>
+          <div class="pg-desc">${esc(i.description || "No description.")}${(i.images || []).map(src => `<img src="${src}" alt="Attached screenshot">`).join("")}</div>
+          <div class="pg-meta"><span>Project</span><b>${esc(p ? p.name : i.project)}</b><span>Reporter</span><b>You</b><span>Created via</span><b>⚡ ZapTicket</b></div>`;
+        if (page.created) toast(`Created ${i.idReadable}`);
+      }
+    } else if (page.kind === "search") {
+      url = `${BASE}/issues?q=${encodeURIComponent(page.query)}`;
+      const res = fakeSearch(page.query);
+      html = `<div class="pg-h">${res.length} issues</div><div class="pg-list">${res.map(i => `<div><span>${esc(i.idReadable)}</span><span>${esc(i.summary)}</span></div>`).join("")}</div>`;
+    } else {
+      url = `${BASE}/projects/${page.p.shortName}`;
+      const res = fakeSearch(`project: ${page.p.shortName} sort by: updated desc`);
+      html = `<div class="pg-top"><span class="pg-id">${esc(page.p.shortName)}</span><span>Project overview</span></div><div class="pg-title">${esc(page.p.name)}</div>
+        <div class="pg-list">${res.map(i => `<div><span>${esc(i.idReadable)}</span><span>${esc(i.summary)}</span></div>`).join("")}</div>`;
+    }
+    bwUrl.innerHTML = `🔒 <b>${esc(url.replace("https://", "").split("/")[0])}</b>${esc(url.replace(/^https:\/\/[^/]+/, ""))}`;
+    bwPage.innerHTML = html + `<p class="pg-note">Illustration — a made-up workspace. Your real YouTrack opens in your browser of choice.</p>`;
+    bwPage.scrollTop = 0;
+    bw.classList.add("show");
+  });
+}
+function closeBrowser() { bw.classList.remove("show"); }
+$("bwClose").addEventListener("click", () => { takeover(false); closeBrowser(); });
+
+function toast(text) { $("toastText").textContent = text; const t = $("toast"); t.classList.add("show"); later(2200, () => t.classList.remove("show")); }
+
+/* ───────── Open / close (LauncherController + prepareForShow) ───────── */
+function openLauncher() {
+  closeBrowser();
+  if (!(isCreating() && !L.didExecute)) { L.images = []; L.didExecute = false; L.text = ""; recompute(); }
+  else recompute();
+  L.open = true; render();
+  $("mbBolt").classList.add("lit"); later(300, () => $("mbBolt").classList.remove("lit"));
+  if (mode === "interactive") later(30, () => { el.input.focus({ preventScroll: true }); el.input.setSelectionRange(L.text.length, L.text.length); });
+}
+function closeLauncher() { L.open = false; render(); if (document.activeElement === el.input) el.input.blur(); }
+function toggleLauncher() { L.open ? closeLauncher() : openLauncher(); }
+
+/* ───────── Interactive input ───────── */
+el.input.addEventListener("input", () => { if (mode !== "interactive") takeover(true); caption(""); setText(el.input.value); });
+el.input.addEventListener("keydown", e => {
+  if (mode !== "interactive") takeover(true);
+  const multi = isMultiline();
+  if (e.key === "ArrowUp" && !multi) { e.preventDefault(); move(-1); }
+  else if (e.key === "ArrowDown" && !multi) { e.preventDefault(); move(1); }
+  // Tab completes a suggested project; otherwise it moves focus like any web page (no keyboard trap).
+  else if (e.key === "Tab" && !e.shiftKey && L.rows[L.sel]?.kind === "project") { e.preventDefault(); tab(); }
+  else if (e.key === "Enter" && (e.altKey || e.ctrlKey)) {
+    e.preventDefault();
+    if (isCreating()) insertAtCaret("\n");
+    else { L.hint = "Line breaks work when creating an issue: PROJ Title"; render(); bump(); }
+  }
+  else if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
+  else if (e.key === "Escape") { e.preventDefault(); closeLauncher(); }
+});
+function insertAtCaret(s) {
+  const a = el.input.selectionStart, b = el.input.selectionEnd, v = el.input.value;
+  el.input.value = v.slice(0, a) + s + v.slice(b); el.input.setSelectionRange(a + s.length, a + s.length);
+  setText(el.input.value);
+}
+el.input.addEventListener("paste", e => {
+  const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
+  if (!files.length) return;
+  e.preventDefault();
+  if (!isCreating()) { L.hint = "Images can be added while creating an issue: PROJ Title"; render(); bump(); return; }
+  files.forEach(f => L.images.push(URL.createObjectURL(f)));   // stays in your browser
+  recompute(); render();
+});
+el.images.addEventListener("click", e => { const k = e.target.dataset?.rm; if (k != null) { L.images.splice(+k, 1); recompute(); render(); } });
+el.rows.addEventListener("mousemove", e => { const r = e.target.closest(".row"); if (r && mode === "interactive" && +r.dataset.i !== L.sel && selectable(L.rows[+r.dataset.i])) { L.sel = +r.dataset.i; updateGhost(); render(); } });
+el.rows.addEventListener("click", e => { const r = e.target.closest(".row"); if (r) { if (mode !== "interactive") takeover(true); activate(+r.dataset.i); } });
+
+/* ───────── Left ⇧ + Right ⇧ (HotkeyMonitor.swift, in the browser) ───────── */
+const capL = $("capL"), capR = $("capR");
+let lDown = false, rDown = false, armed = true, tainted = false, zappedOnce = false;
+addEventListener("keydown", e => {
+  if (e.code === "ShiftLeft") { lDown = true; capL.classList.add("down"); }
+  else if (e.code === "ShiftRight") { rDown = true; capR.classList.add("down"); }
+  else if (lDown || rDown) tainted = true;
+  if (lDown && rDown && armed && !tainted && !e.metaKey && !e.ctrlKey && !e.altKey) { armed = false; chord(); }
+});
+addEventListener("keyup", e => {
+  if (e.code === "ShiftLeft") { lDown = false; capL.classList.remove("down"); }
+  if (e.code === "ShiftRight") { rDown = false; capR.classList.remove("down"); }
+  if (!lDown && !rDown) { armed = true; tainted = false; }
+});
+addEventListener("blur", () => { lDown = rDown = false; armed = true; tainted = false; capL.classList.remove("down"); capR.classList.remove("down"); });
+
+function chord() {
+  zap();
+  const stageTop = $("stage").getBoundingClientRect();
+  if (stageTop.top > innerHeight * .6 || stageTop.bottom < 120) $("demo").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+  if (mode !== "interactive") { takeover(false); openLauncher(); }
+  else toggleLauncher();
+  if (!zappedOnce) { zappedOnce = true; caption("<b>That's the real shortcut.</b> Now type <b>pa</b> and hit ⇥."); }
+}
+function zap() {
+  if (reduceMotion) return;
+  const z = $("zap"); z.classList.remove("go"); void z.offsetWidth; z.classList.add("go");
+}
+$("tapSummon").addEventListener("click", () => { zap(); $("demo").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); takeover(false); openLauncher(); });
+
+/* ───────── Autoplay storyboard ───────── */
+let mode = "auto", run = 0, chapterIdx = 0, timers = new Set(), started = false;
+const ABORT = Symbol("abort");
+function later(ms, fn) { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; }
+const sleep = (ms, id) => new Promise((res, rej) => later(ms, () => id === run ? res() : rej(ABORT)));
+const rnd = (a, b) => a + Math.random() * (b - a);
+function hud(label) { const h = $("hud"); h.innerHTML = `<span>${label}</span>`; }
+function caption(html) { $("caption").innerHTML = html; }
+async function type(s, id, fast) { for (const ch of s) { await sleep(fast ? rnd(28, 55) : rnd(55, 115), id); setText(L.text + ch); } }
+async function key(label, fn, id, wait = 520) { hud(label); await sleep(220, id); fn(); await sleep(wait, id); }
+function fakeScreenshot() {
+  const c = document.createElement("canvas"); c.width = 640; c.height = 400; const g = c.getContext("2d");
+  g.fillStyle = "#0f1222"; g.fillRect(0, 0, 640, 400);
+  g.fillStyle = "#9aa3c7"; g.font = "600 22px system-ui"; g.fillText("POST /v2/orders — responses / s", 28, 46);
+  const bars = [6, 7, 6, 8, 7, 9, 8, 7, 30, 46, 52, 49, 12, 8, 7];
+  bars.forEach((v, i) => { const x = 28 + i * 40, h = v * 5.4; g.fillStyle = v > 20 ? "#ff5f57" : "#6E5BFF"; g.fillRect(x, 360 - h, 28, h); });
+  g.fillStyle = "#ff5f57"; g.font = "700 26px system-ui"; g.fillText("500 × 2,031", 360, 120);
+  return c.toDataURL("image/png");
+}
+
+const CHAPTERS = [
+  { name: "Summon", keys: ["⇧", "+", "⇧"], text: "Both Shift keys, from any app. The launcher drops in before you've finished blinking.", dur: 3.2,
+    run: async id => { caption("Press <b>⇧ + ⇧</b> — from any app."); await sleep(700, id); hud("⇧ + ⇧"); await sleep(260, id); openLauncher(); await sleep(1600, id); } },
+  { name: "Autocomplete", keys: ["pa", "⇥"], text: "Two letters and ZapTicket guesses the project. Tab locks it in, and the latest issues are right there.", dur: 6,
+    run: async id => { caption("Type two letters. <b>⇥</b> accepts the project."); await type("pa", id); await sleep(900, id);
+      await key("⇥", tab, id, 1300); await key("↓", () => move(1), id, 500); await key("↓", () => move(1), id, 900); await key("⌘A ⌫", () => setText(""), id, 300); } },
+  { name: "Live search", keys: ["?", "rate limit"], text: "Start with a question mark and results update on every keystroke. Arrow down, Enter, you're there.", dur: 7.5,
+    run: async id => { caption("<b>?</b> searches everything — <b>as you type</b>."); await type("? rate limit", id); await sleep(1100, id);
+      await key("↓", () => move(1), id, 450); await key("↓", () => move(1), id, 700); await key("↩", submit, id, 2600); closeBrowser(); await sleep(400, id); } },
+  { name: "Jump to ID", keys: ["WEB-1042", "↩"], text: "Know the ID? Type it — any case — and hit Enter. That's it. That's the feature.", dur: 5.5,
+    run: async id => { hud("⇧ + ⇧"); await sleep(200, id); openLauncher(); caption("An issue ID opens the issue. <b>Any case.</b>"); await sleep(400, id);
+      await type("web-1042", id); await sleep(900, id); await key("↩", submit, id, 2400); closeBrowser(); await sleep(400, id); } },
+  { name: "Create + paste", keys: ["API Title:", "⌥↩", "⌘V"], text: "Title before the colon, details after. ⌥↩ for new lines, ⌘V a screenshot. Enter creates, attaches and opens it.", dur: 15,
+    run: async id => { hud("⇧ + ⇧"); await sleep(200, id); openLauncher(); caption("<b>Title: details</b> creates an issue."); await sleep(400, id);
+      await type("API Rate limiter returns 500 under burst: ", id, true); await sleep(300, id);
+      await type("Expected 429 with Retry-After.", id, true);
+      caption("<b>⌥↩</b> for new lines — it becomes an editor."); await key("⌥↩", () => setText(L.text + "\n"), id, 160); await key("⌥↩", () => setText(L.text + "\n"), id, 200);
+      await type("Steps:", id, true); await key("⌥↩", () => setText(L.text + "\n"), id, 120);
+      await type("1. Fire 200 req/s at /v2/orders", id, true); await key("⌥↩", () => setText(L.text + "\n"), id, 120);
+      await type("2. Watch the 500s roll in", id, true); await sleep(500, id);
+      caption("<b>⌘V</b> a screenshot. It's attached on create.");
+      await key("⌘V", () => { L.images.push(fakeScreenshot()); recompute(); render(); }, id, 1200);
+      await key("↩", submit, id, 3600); closeBrowser(); await sleep(400, id); } },
+  { name: "Drafts survive", keys: ["esc", "⇧ + ⇧"], text: "Got pulled into a meeting mid-ticket? Esc. Come back later — your words and images are waiting.", dur: 10,
+    run: async id => { hud("⇧ + ⇧"); await sleep(200, id); openLauncher(); caption("Halfway through a ticket…"); await sleep(400, id);
+      await type("IOS Dark mode flicker on cold launch: Only on iPhone 15", id, true); await sleep(500, id);
+      caption("…<b>Esc</b>. Something came up."); await key("esc", closeLauncher, id, 1500);
+      caption("Back again: <b>⇧ + ⇧</b> — the draft is still there."); await key("⇧ + ⇧", openLauncher, id, 1300);
+      await type(" Pro", id); await sleep(600, id); await key("↩", submit, id, 2800); closeBrowser(); await sleep(400, id); } },
+];
+
+function renderChapters() {
+  $("chapters").innerHTML = CHAPTERS.map((c, i) => `<button type="button" class="chap" data-c="${i}"><span class="n">0${i + 1}</span>${c.name}</button>`).join("") +
+    `<span class="stage-ctl"><button type="button" class="chap" id="replay">▶ Replay demo</button></span>`;
+  $("beats").innerHTML = CHAPTERS.map((c, i) => `<article class="beat reveal" data-n="0${i + 1}"><div class="keys">${c.keys.map(k => k === "+" ? "<span>+</span>" : `<span class="cap">${esc(k)}</span>`).join("")}</div>
+    <h3>${c.name}</h3><p>${c.text}</p><button type="button" class="watch" data-c="${i}">Watch it ▸</button></article>`).join("");
+}
+function markChapter(i) {
+  document.querySelectorAll("#chapters .chap[data-c]").forEach(b => {
+    const n = +b.dataset.c; b.classList.toggle("active", n === i && mode === "auto"); b.classList.toggle("done", mode === "auto" && n < i);
+    if (n === i) b.style.setProperty("--dur", CHAPTERS[i].dur + "s");
+  });
+}
+
+async function play(from = 0) {
+  const id = ++run; mode = "auto"; chapterIdx = from; started = true;
+  $("yourturn").classList.remove("show"); el.input.readOnly = true;
+  // fresh workspace each loop
+  ISSUES = ISSUES.filter(i => i.rank >= 0 && !i.images).map(i => i); L.images = []; L.didExecute = false; L.text = ""; recompute();
+  closeBrowser();
+  if (from > 0) { openLauncher(); }
+  else { L.open = false; render(); }
+  try {
+    for (let i = from; i < CHAPTERS.length; i++) {
+      chapterIdx = i; markChapter(i);
+      $("demoLive").textContent = `Demo chapter ${i + 1}: ${CHAPTERS[i].name}. ${CHAPTERS[i].text}`;
+      await CHAPTERS[i].run(id);
+    }
+    caption(""); closeLauncher(); await sleep(2200, id);
+    if (id === run) play(0);
+  } catch (e) { if (e !== ABORT) throw e; }
+}
+function stopAutoplay() { run++; timers.forEach(clearTimeout); timers.clear(); $("hud").innerHTML = ""; }
+function takeover(keepState) {
+  if (mode === "interactive") return;
+  stopAutoplay(); mode = "interactive"; el.input.readOnly = false; markChapter(-1);
+  $("yourturn").classList.add("show");
+  if (!keepState) { closeBrowser(); L.text = ""; L.images = []; L.didExecute = false; recompute(); render(); }
+  caption("<b>Your turn.</b> Type <b>pa</b>, <b>? rate</b>, or <b>WEB-1042</b>.");
+}
+
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-c]");
+  if (c) { const i = +c.dataset.c; if (c.classList.contains("watch")) $("demo").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); stopAutoplay(); play(i); return; }
+  if (e.target.id === "replay") { stopAutoplay(); play(0); return; }
+  const t = e.target.closest("[data-try]");
+  if (t) { takeover(false); openLauncher(); setText(t.dataset.try); if (t.dataset.try === "pa") { /* leave ghost visible */ } el.input.focus(); }
+});
+$("stage").addEventListener("pointerdown", e => {
+  if (mode === "auto" && !e.target.closest(".bw-close")) { takeover(false); openLauncher(); }
+});
+
+/* ───────── Stage scaling (design canvas → any width) ───────── */
+const stage = $("stage"), inner = $("stageInner");
+function fit() {
+  const w = stage.clientWidth;
+  const W = Math.min(Math.max(w, 600), 1120);
+  const H = Math.max(560, Math.round(W * .57));
+  const s = w / W;
+  inner.style.setProperty("--W", W + "px"); inner.style.setProperty("--H", H + "px"); inner.style.setProperty("--s", s);
+  stage.style.height = H * s + "px";
+}
+new ResizeObserver(fit).observe(stage); fit();
+
+/* ───────── Clock, ticker, chapters ───────── */
+const clock = () => $("clock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+clock(); setInterval(clock, 30000);
+const tick = ["pa<i>⇥</i>", "? rate limit", "WEB-1042<i>↩</i>", "API Title<i>:</i> details", "<i>⌥↩</i> new line", "<i>⌘V</i> screenshot", "<i>⇧ + ⇧</i>", "PAY<i>↩</i>", "AUTH ? sso"];
+$("ticker").innerHTML = [...tick, ...tick].map(t => `<span><b>${t}</b><i>✦</i></span>`).join("");
+renderChapters();
+const live = document.createElement("p"); live.id = "demoLive"; live.className = "sr-only"; live.setAttribute("aria-live", "polite"); $("demo").appendChild(live);
+
+/* Start when the stage is on screen; pause when it isn't. */
+recompute(); render();
+if (reduceMotion) { mode = "interactive"; el.input.readOnly = false; $("yourturn").classList.add("show"); openLauncher(); caption("<b>Your turn.</b> Type <b>pa</b>, <b>? rate</b>, or <b>WEB-1042</b>."); }
+else {
+  let visible = false;
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (mode !== "auto") return;
+    if (visible) { if (!started) { started = true; play(0); } else play(chapterIdx); }
+    else stopAutoplay();
+  }, { threshold: .35 }).observe(stage);
+}
+
+window.__zt = { L, play, takeover, get mode() { return mode; }, ISSUES: () => ISSUES };
+})();
+</script>
+</body>
+</html>

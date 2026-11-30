@@ -1,6 +1,7 @@
 // Draws ZapTicket's artwork with Core Graphics.
 //   swift draw.swift icon <out.png>             1024×1024 app icon master
 //   swift draw.swift dmg  <out.png> <scale>     DMG window background (660×400 pt)
+//   swift draw.swift og   <out.png>             1200×630 social preview for the landing page
 import AppKit
 
 func bitmap(_ w: Int, _ h: Int, _ draw: (CGContext) -> Void) -> NSBitmapImageRep {
@@ -161,10 +162,61 @@ func drawDMG(_ c: CGContext, scale k: CGFloat) {
     text("Then press Left ⇧ + Right ⇧ to start", size: 12, weight: .medium, hex: 0x4B2FD1, alpha: 0.75, y: 340)
 }
 
+func drawOG(_ c: CGContext) {
+    let w: CGFloat = 1200, h: CGFloat = 630
+    c.drawLinearGradient(gradient([color(0x241465), color(0x0F0A2C), color(0x07050F)]),
+                         start: CGPoint(x: 0, y: h), end: CGPoint(x: w, y: 0), options: [])
+    c.drawRadialGradient(gradient([color(0x6E5BFF, 0.75), color(0x6E5BFF, 0)]),
+                         startCenter: CGPoint(x: 220, y: 470), startRadius: 0,
+                         endCenter: CGPoint(x: 220, y: 470), endRadius: 520, options: [])
+    c.drawRadialGradient(gradient([color(0xFF8C14, 0.40), color(0xFF8C14, 0)]),
+                         startCenter: CGPoint(x: 1080, y: 80), startRadius: 0,
+                         endCenter: CGPoint(x: 1080, y: 80), endRadius: 460, options: [])
+
+    // App icon on the left.
+    c.saveGState()
+    c.translateBy(x: 40, y: 135)
+    c.scaleBy(x: 360.0 / 1024, y: 360.0 / 1024)
+    drawIcon(c, size: 1024)
+    c.restoreGState()
+
+    func text(_ s: String, _ size: CGFloat, _ weight: NSFont.Weight, _ hex: UInt32, _ alpha: CGFloat, x: CGFloat, y: CGFloat, kern: CGFloat = 0) {
+        NSAttributedString(string: s, attributes: [
+            .font: NSFont.systemFont(ofSize: size, weight: weight),
+            .foregroundColor: NSColor(cgColor: color(hex, alpha))!,
+            .kern: kern,
+        ]).draw(at: CGPoint(x: x, y: y))
+    }
+    text("A TINY MAC LAUNCHER FOR YOUTRACK", 20, .semibold, 0xF4F1FF, 0.62, x: 450, y: 470, kern: 3)
+    text("Two Shift keys.", 84, .heavy, 0xF4F1FF, 1, x: 444, y: 360, kern: -3.5)
+    text("Every ticket.", 84, .heavy, 0xFFB21E, 1, x: 444, y: 262, kern: -3.5)
+
+    // Key caps: left ⇧ + right ⇧
+    func cap(_ label: String, side: String, x: CGFloat) -> CGFloat {
+        let rect = CGRect(x: x, y: 150, width: 150, height: 66)
+        c.saveGState()
+        c.setShadow(offset: CGSize(width: 0, height: -4), blur: 0, color: color(0x000000, 0.45))
+        c.addPath(CGPath(roundedRect: rect, cornerWidth: 14, cornerHeight: 14, transform: nil))
+        c.setFillColor(color(0xFFFFFF, 0.12)); c.fillPath()
+        c.restoreGState()
+        c.addPath(CGPath(roundedRect: rect, cornerWidth: 14, cornerHeight: 14, transform: nil))
+        c.setStrokeColor(color(0xFFFFFF, 0.22)); c.setLineWidth(1.5); c.strokePath()
+        text(side, 18, .medium, 0xF4F1FF, 0.6, x: x + 22, y: 172)
+        text(label, 32, .semibold, 0xFFFFFF, 1, x: x + 92, y: 162)
+        return rect.maxX
+    }
+    let afterLeft = cap("⇧", side: "left", x: 450)
+    text("+", 34, .semibold, 0xF4F1FF, 0.5, x: afterLeft + 16, y: 162)
+    _ = cap("⇧", side: "right", x: afterLeft + 52)
+    text("Free · open source · macOS 14+", 22, .medium, 0xF4F1FF, 0.62, x: 450, y: 86)
+}
+
 let args = CommandLine.arguments
 switch args[1] {
 case "icon":
     save(bitmap(1024, 1024) { drawIcon($0, size: 1024) }, args[2])
+case "og":
+    save(bitmap(1200, 630) { drawOG($0) }, args[2])
 case "dmg":
     let k = CGFloat(Double(args[3]) ?? 1)
     save(bitmap(Int(660 * k), Int(400 * k)) { drawDMG($0, scale: k) }, args[2])
