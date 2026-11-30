@@ -70,6 +70,35 @@ STAGE="$WORK/dmg"; mkdir -p "$STAGE/.background"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 cp "$WORK/background.tiff" "$STAGE/.background/background.tiff"
+README_NAME="Blocked by macOS? Read me.txt"
+cat > "$STAGE/$README_NAME" <<'TXT'
+ZapTicket was blocked by macOS?
+
+That's because this build isn't notarized by Apple. There are two ways to open it.
+
+
+1. THE QUICK WAY: one Terminal command
+
+   Open Terminal (Applications → Utilities → Terminal), paste this and press Return:
+
+   curl -fsSL https://zapticket.bjorken.email/install.sh | bash
+
+   It downloads ZapTicket from GitHub, checks its checksum, installs it in
+   Applications and opens it. No password needed. Read the script first:
+   https://zapticket.bjorken.email/install.sh
+
+
+2. THE SYSTEM SETTINGS WAY
+
+   - In the "ZapTicket.app" Not Opened dialog, click Done (not Move to Trash).
+   - Open System Settings → Privacy & Security.
+   - Scroll down to Security and click Open Anyway.
+   - Confirm with your password, then click Open.
+
+
+You only need to do this once. Later versions install from inside the app.
+https://zapticket.bjorken.email
+TXT
 
 # Build the writable image in a neutral temp folder: Finder's background-image
 # alias records where the image file lives, and that ends up inside the DMG.
@@ -103,14 +132,15 @@ tell application "Finder"
     try
       set pathbar visible of container window to false
     end try
-    set the bounds of container window to {200, 120, 860, 520}
+    set the bounds of container window to {200, 120, 860, 620}
     set opts to the icon view options of container window
     set arrangement of opts to not arranged
-    set icon size of opts to 128
+    set icon size of opts to 100
     set text size of opts to 13
     set background picture of opts to file ".background:background.tiff"
-    set position of item "ZapTicket.app" of container window to {170, 200}
-    set position of item "Applications" of container window to {490, 200}
+    set position of item "ZapTicket.app" of container window to {170, 180}
+    set position of item "Applications" of container window to {490, 180}
+    set position of item "$README_NAME" of container window to {330, 390}
     repeat with hiddenName in {".background", ".VolumeIcon.icns", ".DS_Store", ".fseventsd", ".Trashes"}
       try
         set position of item (hiddenName as text) of container window to {170, 900}
@@ -138,7 +168,7 @@ open(path, 'wb').write(data)
 # Sanity checks: window size and nothing personal left behind.
 i = data.find(b'bwspblob'); n = int.from_bytes(data[i+8:i+12], 'big')
 bounds = plistlib.loads(data[i+12:i+12+n])['WindowBounds']
-assert bounds.endswith('{660, 400}}'), f'Finder saved window bounds {bounds}, expected 660x400'
+assert bounds.endswith('{660, 500}}'), f'Finder saved window bounds {bounds}, expected 660x500'
 import os
 for secret in {os.environ.get('USER', ''), os.path.expanduser('~')} - {''}:
     assert secret.encode() not in data and secret.encode('utf-16-be') not in data, 'local path leaked into .DS_Store'

@@ -415,10 +415,29 @@ section { position: relative; }
 .pane .oa { padding: 6px 12px; border-radius: 7px; background: #fff; border: 1px solid #d7d2ea; font-weight: 600; white-space: nowrap; position: relative; }
 .pane .oa::after { content: ""; position: absolute; inset: -6px; border-radius: 11px; border: 2px solid var(--amber-2); animation: ping 1.6s ease-out infinite; }
 @keyframes ping { 0% { opacity: 1; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.25); } }
+.ill-gate { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px; }
+.mini-dialog { width: 46%; background: rgba(255,255,255,.95); color: #1b1530; border-radius: 12px; padding: 10px; font-size: 10.5px; box-shadow: 0 10px 30px rgba(0,0,0,.15); display: flex; flex-direction: column; gap: 6px; }
+.mini-dialog .t3 { font-weight: 700; line-height: 1.25; }
+.mini-dialog .b { display: block; text-align: center; padding: 5px 0; border-radius: 7px; font-weight: 600; }
+.mini-dialog .trash { background: #2f7cf6; color: #fff; opacity: .45; }
+.mini-dialog .done { background: #ecebf2; position: relative; }
+.mini-dialog .done::after, .mini-pane .oa::after { content: ""; position: absolute; inset: -5px; border-radius: 10px; border: 2px solid var(--amber-2); animation: ping 1.6s ease-out infinite; }
+.mini-pane { width: 44%; padding: 10px; font-size: 10.5px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.mini-pane .oa { padding: 4px 9px; }
+.gate-arrow { width: 26px; height: 14px; flex: none; color: var(--accent-text); }
 .pane .field { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #eeeaf8; white-space: nowrap; }
 .pane .field span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .pane .field:last-child { border: 0; }
 .pane .field span:last-child { color: #6b6585; }
+.term { margin-top: 18px; padding: 22px 24px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.term-copy { color: var(--ink-2); font-size: 15.5px; }
+.term-copy b { color: var(--ink); }
+.term-box { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 14px; background: #0d0920; border: 1px solid rgba(255,255,255,.12); }
+.term-box code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 500 14.5px/1.6 var(--mono); color: #f4f1ff; scrollbar-width: none; }
+.term-box code::before { content: "$ "; color: var(--amber-2); }
+.term-btn { flex: none; border: 0; border-radius: 10px; padding: 8px 14px; font: 650 14px/1 var(--font); cursor: pointer; color: #170c00; background: linear-gradient(180deg, #ffe98a, var(--amber-2)); }
+.term-btn.done { background: var(--green); color: #fff; }
+.term-link { justify-self: start; font-size: 14px; color: var(--accent-text); }
 .req { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
 .req span { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 14px; color: var(--ink-2); }
 
@@ -436,6 +455,44 @@ footer { border-top: 1px solid var(--line); padding: 36px 0 50px; font-size: 14p
 footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; }
 footer p { max-width: 640px; }
 footer a { color: var(--ink-2); }
+
+/* ───────────── Install pop-up ───────────── */
+.dl {
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 34px 30px 28px; border: 0; border-radius: 26px;
+  color: var(--ink); background: color-mix(in srgb, var(--bg-2) 92%, transparent);
+  backdrop-filter: blur(30px) saturate(1.5); -webkit-backdrop-filter: blur(30px) saturate(1.5);
+  box-shadow: 0 40px 120px -20px rgba(0,0,0,.6), 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,.08);
+  overflow: auto;
+}
+.dl[open] { animation: dl-in .28s var(--snappy); }
+.dl::backdrop { background: rgba(7,5,15,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.dl[open]::backdrop { animation: fadein .2s ease; }
+@keyframes dl-in { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+.dl-close { position: absolute; right: 14px; top: 14px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--card-2); color: var(--ink-2); cursor: pointer; font-size: 14px; }
+.dl-close:hover { color: var(--ink); }
+.dl-view { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.dl-view > * { min-width: 0; }
+.dl-view[hidden] { display: none; }
+.dl-icon { width: 56px; height: 56px; }
+.dl h3 { font-size: 28px; letter-spacing: -.03em; }
+.dl-sub, .dl-note { color: var(--ink-2); font-size: 14.5px; }
+.dl-note a, .dl-link { color: var(--accent-text); }
+.dl-link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+.dl-mobile { display: none; padding: 10px 14px; border-radius: 12px; background: rgba(255,178,30,.14); color: var(--ink); font-size: 14.5px; }
+@media (hover: none) and (pointer: coarse) { .dl-mobile { display: block; } }
+.dl-rec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 18px; border-radius: 18px; border: 1px solid rgba(255,178,30,.45); background: linear-gradient(160deg, rgba(110,91,255,.16), rgba(255,178,30,.08)); }
+.dl-rec p { color: var(--ink-2); font-size: 14.5px; }
+.dl-rec-head { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.dl-badge { padding: 4px 9px; border-radius: 999px; font: 700 11px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: #170c00; background: linear-gradient(180deg, #ffe98a, var(--amber-2)); }
+.dl-or { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 13px; }
+.dl-or::before, .dl-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.dl-dmg { justify-content: center; }
+.dl .term-box code { white-space: normal; overflow-wrap: anywhere; }   /* show the whole command before people paste it */
+.dl-steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 10px; }
+.dl-steps li { counter-increment: s; position: relative; padding: 12px 14px 12px 50px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
+.dl-steps li::before { content: counter(s); position: absolute; left: 14px; top: 11px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 var(--font); color: #170c00; background: linear-gradient(180deg, #ffe98a, var(--amber-2)); }
+.dl-steps b { color: var(--ink); font-weight: 650; }
+.dl-steps i { font-style: normal; color: var(--ink); }
 
 /* scroll-driven reveals (progressive enhancement) */
 @supports (animation-timeline: view()) {
@@ -678,15 +735,29 @@ footer a { color: var(--ink-2); }
           <p><a class="js-dl" href="#">Download ZapTicket.dmg</a>, open it, and drag the bolt onto the folder. Classic.</p>
         </div>
         <div class="step reveal">
-          <div class="ill" aria-hidden="true"><div class="pane"><div class="t2">Privacy &amp; Security</div><div class="row2"><span class="msg">“ZapTicket” was blocked to protect your Mac.</span><span class="oa">Open Anyway</span></div></div></div>
-          <span class="num">02</span><h3>Say “Open Anyway” — once</h3>
-          <p>This build isn't notarized by Apple yet, so macOS asks first. Open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>. You'll never see it again.</p>
+          <div class="ill ill-gate" aria-hidden="true">
+            <div class="mini-dialog"><div class="t3">“ZapTicket.app” Not Opened</div><span class="b trash">Move to Trash</span><span class="b done">Done</span></div>
+            <svg class="gate-arrow" viewBox="0 0 40 20"><path d="M3 10h30m-8-7 8 7-8 7" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="pane mini-pane"><div class="t2">Privacy &amp; Security</div><div class="msg">“ZapTicket.app” was blocked…</div><span class="oa">Open Anyway</span></div>
+          </div>
+          <span class="num">02</span><h3>Click “Done”, then “Open Anyway”</h3>
+          <p>macOS first says <b>“ZapTicket.app” Not Opened</b>, because this build isn't notarized by Apple yet. Click <b>Done</b> (not Move to Trash). Then open <b>System Settings → Privacy &amp; Security</b>, scroll down to <b>Security</b>, click <b>Open Anyway</b>, confirm with your password, and click <b>Open</b>. You only do this once; updates install from inside the app. <a href="#terminal-install">Or skip this with one Terminal command.</a></p>
         </div>
         <div class="step reveal">
           <div class="ill" aria-hidden="true"><div class="pane"><div class="field"><span>URL</span><span>yourteam.youtrack.cloud</span></div><div class="field"><span>Token</span><span>••••••••••••</span></div><div class="field"><span>Input Monitoring</span><span style="color:#187a32">✓ Granted</span></div></div></div>
           <span class="num">03</span><h3>Connect YouTrack</h3>
           <p>Click the ⚡ in your menu bar, paste your YouTrack URL and a permanent token. Allow Input Monitoring so ZapTicket can tell left Shift from right Shift.</p>
         </div>
+      </div>
+      <div class="term reveal" id="terminal-install">
+        <div class="term-copy">
+          <b>Rather skip the warnings?</b> Paste this into Terminal. It downloads ZapTicket from GitHub, checks its checksum, installs it in Applications and opens it. No password needed.
+        </div>
+        <div class="term-box">
+          <code id="installCmd">curl -fsSL https://zapticket.bjorken.email/install.sh | bash</code>
+          <button type="button" class="term-btn js-copy" data-copy="installCmd" aria-label="Copy the install command">Copy</button>
+        </div>
+        <a class="term-link" href="install.sh">Read the script first ↗</a>
       </div>
       <div class="req reveal"><span>Needs a YouTrack account + permanent token</span><span>macOS 14 Sonoma or later</span><span>Apple silicon &amp; Intel</span><span>Any shortcut you like — ⇧ + ⇧ is just the default</span></div>
     </div>
@@ -719,6 +790,43 @@ footer a { color: var(--ink-2); }
   </section>
 </main>
 
+<dialog class="dl" id="dlDialog" aria-labelledby="dlTitle">
+  <button type="button" class="dl-close" id="dlClose" aria-label="Close">✕</button>
+
+  <div class="dl-view" data-view="choose">
+    <svg class="dl-icon" aria-hidden="true"><use href="#zt-icon"/></svg>
+    <h3 id="dlTitle">Install ZapTicket</h3>
+    <p class="dl-mobile">ZapTicket is a Mac app. Open this page on your Mac to install it.</p>
+    <div class="dl-rec">
+      <div class="dl-rec-head"><span class="dl-badge">Recommended</span><b>One Terminal command</b></div>
+      <p>Paste it into Terminal (Applications → Utilities). It downloads ZapTicket from GitHub, checks it, installs it in Applications and opens it. No security warnings, no password.</p>
+      <div class="term-box">
+        <code id="dlCmd">curl -fsSL https://zapticket.bjorken.email/install.sh | bash</code>
+        <button type="button" class="term-btn js-copy" data-copy="dlCmd" aria-label="Copy the install command">Copy</button>
+      </div>
+      <a class="term-link" href="install.sh" target="_blank" rel="noopener">Read the script first ↗</a>
+    </div>
+    <div class="dl-or"><span>or</span></div>
+    <a class="btn btn-ghost dl-dmg" id="dlDmg" href="#"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download ZapTicket.dmg</a>
+    <p class="dl-note">The DMG needs one extra step in System Settings the first time, because this build isn't notarized by Apple. We'll walk you through it.</p>
+  </div>
+
+  <div class="dl-view" data-view="steps" hidden>
+    <svg class="dl-icon" aria-hidden="true"><use href="#zt-icon"/></svg>
+    <h3 id="dlStepsTitle">Your download has started</h3>
+    <p class="dl-sub">While ZapTicket.dmg downloads, here's what happens next:</p>
+    <ol class="dl-steps">
+      <li><b>Open ZapTicket.dmg</b> from your Downloads.</li>
+      <li><b>Drag ZapTicket</b> onto the Applications folder.</li>
+      <li><b>Open ZapTicket</b> from Applications. macOS says <i>“ZapTicket.app” Not Opened</i>: click <b>Done</b>, not Move to Trash.</li>
+      <li>Go to <b>System Settings → Privacy &amp; Security</b>, scroll down to <b>Security</b>, click <b>Open Anyway</b>, confirm with your password, then click <b>Open</b>.</li>
+      <li>Click the <b>⚡</b> in your menu bar, connect YouTrack, and press <span class="cap">⇧</span> + <span class="cap">⇧</span>. You're zapping.</li>
+    </ol>
+    <p class="dl-note">Step 4 is only needed once; updates install from inside the app. Download didn't start? <a id="dlRetry" href="#">Try again</a>.
+      Rather skip step 4? <button type="button" class="dl-link" id="dlBack">Use the Terminal command instead</button></p>
+  </div>
+</dialog>
+
 <footer>
   <div class="wrap">
     <p>© 2026 Niklas Bjorken · <a href="https://github.com/nikbjorken/zapticket/blob/main/LICENSE">MIT License</a> · Provided “as is”, without warranty of any kind. The demo above is an illustration with made-up projects and issues; nothing you type leaves your browser.</p>
@@ -743,7 +851,44 @@ const BASE = "https://yourteam.youtrack.cloud";
 const $ = id => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-document.querySelectorAll(".js-dl").forEach(a => a.href = DOWNLOAD_URL);
+/* Download buttons open the install pop-up (⌘/Ctrl/Shift-click still downloads directly). */
+const dl = $("dlDialog");
+function showDlView(name) {
+  dl.querySelectorAll(".dl-view").forEach(v => v.hidden = v.dataset.view !== name);
+  dl.setAttribute("aria-labelledby", name === "steps" ? "dlStepsTitle" : "dlTitle");
+}
+function openDl() {
+  showDlView("choose");
+  if (!dl.open) dl.showModal();
+}
+document.querySelectorAll(".js-dl").forEach(a => {
+  a.href = DOWNLOAD_URL;
+  a.addEventListener("click", e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    openDl();
+  });
+});
+for (const id of ["dlDmg", "dlRetry"]) {
+  $(id).href = DOWNLOAD_URL;
+  // Let the browser follow the link (that starts the download), then show what to do next.
+  $(id).addEventListener("click", () => setTimeout(() => showDlView("steps"), 0));
+}
+$("dlBack").addEventListener("click", () => showDlView("choose"));
+$("dlClose").addEventListener("click", () => dl.close());
+dl.addEventListener("click", e => {   // close on a click outside the box (the backdrop), not on its padding
+  if (e.target !== dl) return;
+  const r = dl.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dl.close();
+});
+
+document.querySelectorAll(".js-copy").forEach(btn => btn.addEventListener("click", async () => {
+  const code = $(btn.dataset.copy), cmd = code.textContent;
+  try { await navigator.clipboard.writeText(cmd); }
+  catch { const r = document.createRange(); r.selectNodeContents(code); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand("copy"); }
+  btn.textContent = "Copied ✓"; btn.classList.add("done");
+  setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1800);
+}));
 
 /* ───────── Made-up workspace (generic software company) ───────── */
 const PROJECTS = [

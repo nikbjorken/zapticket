@@ -36,8 +36,16 @@ In create mode the input grows into a small editor:
 
 ## Install
 
+**Quickest:** paste this into Terminal. It downloads the latest release from GitHub, verifies its checksum, app ID and signature, installs it in Applications and opens it, with no macOS security dialog and no password ([read the script](site/install.sh)):
+
+```bash
+curl -fsSL https://zapticket.bjorken.email/install.sh | bash
+```
+
+**Or with the DMG:**
+
 1. [Download **ZapTicket.dmg**](https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg) and drag **ZapTicket** to **Applications**.
-2. Open it. If macOS says it can't verify the developer, go to **System Settings → Privacy & Security** and click **Open Anyway** (only needed once for builds that aren't notarized).
+2. Open it. Because the build isn't notarized, macOS first says **"ZapTicket.app" Not Opened**. Click **Done**, not "Move to Trash". Then open **System Settings → Privacy & Security**, scroll down to **Security**, click **Open Anyway**, confirm with your password, and click **Open**. You only need to do this once; updates install from inside the app.
 3. Click the ⚡ in the menu bar and fill in:
    - **YouTrack URL**, e.g. `https://yourcompany.youtrack.cloud`
    - **Permanent token**: create one in YouTrack under *Profile → Account Security → Tokens* (scope: YouTrack). Keep it in a secure password manager; ZapTicket stores it only in your macOS Keychain.

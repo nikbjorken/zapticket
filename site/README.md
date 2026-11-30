@@ -8,6 +8,7 @@ A single self-contained page (`index.html`, ~90 KB, ~26 KB gzipped, no external 
 |---|---|
 | `index.html` | **The page to upload.** Built output: don't edit by hand. |
 | `og.jpg` | Social preview image (1200×630). Upload next to `index.html`. |
+| `install.sh` | Terminal installer served at `https://zapticket.bjorken.email/install.sh`. Upload next to `index.html`. |
 | `index.template.html` | Page source (HTML, CSS, demo). |
 | `parser.src.js` | JavaScript port of `Sources/ZapTicketCore/CommandParser.swift`. |
 | `build.mjs` | Inlines the parser into the template, producing `index.html`. |
@@ -33,7 +34,8 @@ Preview locally: `python3 -m http.server 4173 --directory site`, then open http:
 ## Before you publish
 
 1. **Preview image URL.** The page points social previews at `https://zapticket.bjorken.email/og.jpg` (plus `og:url` and a canonical link). If the address changes, update those tags in `index.template.html` and rebuild.
-2. **Upload** `index.html` and `og.jpg` to the root of `https://zapticket.bjorken.email/`.
+2. **Upload** `index.html`, `og.jpg` and `install.sh` to the root of `https://zapticket.bjorken.email/`. Serve `install.sh` as plain text over HTTPS; the one-liner on the page and in the DMG read-me fetches it from there.
+   Check it afterwards: `curl -fsSL https://zapticket.bjorken.email/install.sh | head -3` should print the script's first lines.
 3. **Add the page to the README and release notes**, so people coming from GitHub find it.
 
 ## Checking it worked (no trackers needed)

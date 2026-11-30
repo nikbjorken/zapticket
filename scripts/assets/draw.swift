@@ -1,6 +1,6 @@
 // Draws ZapTicket's artwork with Core Graphics.
 //   swift draw.swift icon <out.png>             1024×1024 app icon master
-//   swift draw.swift dmg  <out.png> <scale>     DMG window background (660×400 pt)
+//   swift draw.swift dmg  <out.png> <scale>     DMG window background (660×500 pt)
 //   swift draw.swift og   <out.png>             1200×630 social preview for the landing page
 import AppKit
 
@@ -122,16 +122,16 @@ func drawIcon(_ c: CGContext, size s: CGFloat) {
 }
 
 func drawDMG(_ c: CGContext, scale k: CGFloat) {
-    let w = 660 * k, h = 400 * k
+    let w = 660 * k, h = 500 * k
     c.drawLinearGradient(gradient([color(0xF7F6FF), color(0xE7E3FF)]),
                          start: CGPoint(x: 0, y: h), end: CGPoint(x: 0, y: 0), options: [])
     c.drawRadialGradient(gradient([color(0x6E5BFF, 0.10), color(0x6E5BFF, 0)]),
                          startCenter: CGPoint(x: w / 2, y: h * 0.45), startRadius: 0,
                          endCenter: CGPoint(x: w / 2, y: h * 0.45), endRadius: 320 * k, options: [])
 
-    // Arrow between the icons (128 pt icons centred at x=170 and x=490, y=200 from top).
-    let y = h - 200 * k
-    let from = CGPoint(x: 258 * k, y: y + 6 * k), to = CGPoint(x: 400 * k, y: y + 6 * k)
+    // Arrow between the icons (100 pt icons centred at x=170 and x=490, y=180 from top).
+    let y = h - 180 * k
+    let from = CGPoint(x: 248 * k, y: y + 6 * k), to = CGPoint(x: 410 * k, y: y + 6 * k)
     let control = CGPoint(x: (from.x + to.x) / 2, y: y + 46 * k)
     let violet = color(0x5B43E8, 0.9)
     c.setLineCap(.round); c.setLineJoin(.round)
@@ -159,7 +159,10 @@ func drawDMG(_ c: CGContext, scale k: CGFloat) {
     }
     text("Install ZapTicket", size: 22, weight: .semibold, hex: 0x1F1450, alpha: 0.9, y: 52)
     text("Drag the app onto the Applications folder", size: 13, weight: .regular, hex: 0x1F1450, alpha: 0.55, y: 82)
-    text("Then press Left ⇧ + Right ⇧ to start", size: 12, weight: .medium, hex: 0x4B2FD1, alpha: 0.75, y: 340)
+    text("Then press Left ⇧ + Right ⇧ to start", size: 12, weight: .medium, hex: 0x4B2FD1, alpha: 0.75, y: 292)
+    // Divider above the "Blocked by macOS?" read-me (centred at y=390).
+    c.setStrokeColor(color(0x1F1450, 0.10)); c.setLineWidth(1 * k)
+    c.move(to: CGPoint(x: 230 * k, y: h - 325 * k)); c.addLine(to: CGPoint(x: 430 * k, y: h - 325 * k)); c.strokePath()
 }
 
 func drawOG(_ c: CGContext) {
@@ -219,7 +222,7 @@ case "og":
     save(bitmap(1200, 630) { drawOG($0) }, args[2])
 case "dmg":
     let k = CGFloat(Double(args[3]) ?? 1)
-    save(bitmap(Int(660 * k), Int(400 * k)) { drawDMG($0, scale: k) }, args[2])
+    save(bitmap(Int(660 * k), Int(500 * k)) { drawDMG($0, scale: k) }, args[2])
 default:
     fatalError("usage: draw.swift icon|dmg <out> [scale]")
 }
