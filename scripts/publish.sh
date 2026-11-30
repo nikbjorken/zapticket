@@ -78,7 +78,15 @@ BODY="$(gh release view "$TAG" --json body --jq .body)"
 gh release edit "$TAG" --notes "$BODY
 
 ---
-**Install:** download **ZapTicket.dmg** and drag ZapTicket to Applications. If macOS can't verify the developer, open **System Settings → Privacy & Security** and click **Open Anyway** once.
+**Already using ZapTicket?** Click the ⚡ in your menu bar: a red dot means this update is waiting. Click **Install & Restart** in Settings.
+
+**New install, quickest:** paste this into Terminal. It verifies the download and avoids the macOS security dialog ([read the script](https://zapticket.bjorken.email/install.sh)):
+
+\`\`\`bash
+curl -fsSL https://zapticket.bjorken.email/install.sh | bash
+\`\`\`
+
+**New install, with the DMG:** download **ZapTicket.dmg** and drag ZapTicket to Applications. This build isn't notarized, so macOS first says **\"ZapTicket.app\" Not Opened**: click **Done**, then **System Settings → Privacy & Security → Open Anyway**, confirm, and click **Open**. Only needed once.
 
 SHA-256 (\`ZapTicket-$VERSION.dmg\`): \`$SHA\`" >/dev/null
 
