@@ -39,7 +39,25 @@ struct LauncherRow: Identifiable {
 final class LauncherModel: ObservableObject {
     @Published private(set) var text = ""
     @Published private(set) var command: Command = .empty
-    @Published private(set) var rows: [LauncherRow] = []
+    @Published private(set) var rows: [LauncherRow] = [] {
+        didSet { if rows.map(\.id) != oldValue.map(\.id) { pinPointer() } }
+    }
+
+    /// Where the mouse pointer was when the rows last changed or the keyboard moved the
+    /// selection. Hovering only selects a row once the pointer has moved away from here,
+    /// so a list appearing (or scrolling) under a resting pointer doesn't steal the selection.
+    private var pointerPin: NSPoint?
+    private func pinPointer() { pointerPin = NSEvent.mouseLocation }
+
+    /// Called as the pointer moves over a row.
+    func hover(_ index: Int) {
+        if let pin = pointerPin {
+            let now = NSEvent.mouseLocation
+            guard hypot(now.x - pin.x, now.y - pin.y) >= 2 else { return }
+            pointerPin = nil
+        }
+        select(index)
+    }
     @Published var selection = 0
     @Published private(set) var ghost = ""
     @Published private(set) var isLoading = false
@@ -174,6 +192,7 @@ final class LauncherModel: ObservableObject {
     }
 
     func move(_ delta: Int) {
+        pinPointer()   // the keyboard is in charge until the mouse actually moves
         let selectable = rows.indices.filter { isSelectable(rows[$0]) }
         guard !selectable.isEmpty else { return }
         let pos = selectable.firstIndex(of: selection) ?? 0

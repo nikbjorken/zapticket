@@ -177,7 +177,9 @@ struct LauncherView: View {
                                 }
                             }
                             .contentShape(Rectangle())
-                            .onHover { if $0 { model.select(index) } }
+                            .onContinuousHover { phase in
+                                if case .active = phase { model.hover(index) }   // only after real pointer movement
+                            }
                             .onTapGesture { model.activate(index) }
                             .id(row.id)
                             .transition(.opacity)
