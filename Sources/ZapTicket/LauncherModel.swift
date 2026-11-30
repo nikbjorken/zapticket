@@ -22,6 +22,7 @@ struct LauncherAction {
 struct LauncherRow: Identifiable {
     enum Kind {
         case project(ProjectRef)
+        case custom(CustomCommand)
         case action(LauncherAction)
         case issue(Issue)
     }
@@ -30,6 +31,7 @@ struct LauncherRow: Identifiable {
 
     static func project(_ p: ProjectRef) -> LauncherRow { .init(id: "p:\(p.id)", kind: .project(p)) }
     static func issue(_ i: Issue) -> LauncherRow { .init(id: "i:\(i.id)", kind: .issue(i)) }
+    static func custom(_ c: CustomCommand) -> LauncherRow { .init(id: "c:\(c.id)", kind: .custom(c)) }
     static func action(_ key: String, _ a: LauncherAction) -> LauncherRow { .init(id: "a:\(key)", kind: .action(a)) }
 }
 
@@ -186,9 +188,13 @@ final class LauncherModel: ObservableObject {
         updateGhost()
     }
 
-    /// Tab: complete the selected project, otherwise do nothing.
+    /// Tab: complete the selected project or custom command, otherwise do nothing.
     func tab() {
-        if case .project(let p)? = rows[safe: selection]?.kind { accept(p) }
+        switch rows[safe: selection]?.kind {
+        case .project(let p)?: accept(p)
+        case .custom(let c)?: complete(c)
+        default: break
+        }
     }
 
     /// Enter: complete a project if one is offered, otherwise run the selected row.
@@ -201,6 +207,9 @@ final class LauncherModel: ObservableObject {
         }
         switch row.kind {
         case .project(let p): accept(p)
+        case .custom(let c):
+            // A command that takes text completes first; one that doesn't opens straight away.
+            if c.takesQuery { complete(c) } else { openCustom(c, query: "") }
         case .issue(let issue): open(WebLinks.issue(baseURL, id: issue.idReadable))
         case .action(let a):
             if a.enabled { a.run() } else { reject() }
@@ -228,7 +237,8 @@ final class LauncherModel: ObservableObject {
             return
         }
 
-        let cmd = CommandParser.parse(text, projects: store.projects)
+        let customs = settings.customCommands
+        let cmd = CommandParser.parse(text, projects: store.projects, customCommands: customs)
         command = cmd
 
         switch cmd {
@@ -239,15 +249,28 @@ final class LauncherModel: ObservableObject {
                 : "Project name · Issue ID · ? to search everywhere"
 
         case .completingProject(let prefix):
+            let commands = CommandParser.matchCustomCommands(prefix, in: customs)
             let matches = CommandParser.matchProjects(prefix, in: store.projects)
-            rows = matches.map(LauncherRow.project)
-            if matches.isEmpty { hint = "No project matches “\(prefix)” · ? to search everywhere" }
+            rows = commands.map(LauncherRow.custom) + matches.map(LauncherRow.project)
+            if rows.isEmpty { hint = "No project or command matches “\(prefix)” · ? to search everywhere" }
             updateGhost()
 
         case .unknownProject(let token, _):
+            let commands = CommandParser.matchCustomCommands(token, in: customs)
             let matches = CommandParser.matchProjects(token, in: store.projects)
-            rows = matches.map(LauncherRow.project)
-            hint = "No project “\(token.uppercased())”" + (matches.isEmpty ? "" : " · ⇥ to pick a suggestion")
+            rows = commands.map(LauncherRow.custom) + matches.map(LauncherRow.project)
+            hint = "No project or command “\(token)”" + (rows.isEmpty ? "" : " · ⇥ to pick a suggestion")
+
+        case .custom(let c, let query):
+            let url = c.resolvedURL(base: settings.baseURL, query: query)
+            rows = [.action("custom", LauncherAction(
+                title: "Open \(c.displayTitle)",
+                subtitle: url.map { _ in c.displayURL(base: settings.baseURL) + (c.takesQuery && !query.isEmpty ? " · “\(query)”" : "") }
+                    ?? "This command's URL isn't valid — fix it in Settings",
+                symbol: "link", enabled: url != nil,
+                run: { [weak self] in self?.openCustom(c, query: query) }))]
+            if c.takesQuery && query.isEmpty { hint = "Type what to fill in, or ↩ to open as is" }
+            else if !c.takesQuery && !query.isEmpty { hint = "“\(c.keyword)” doesn't use extra text · add {query} to its URL in Settings" }
 
         case .openIssue(let id):
             let open = LauncherRow.action("open", LauncherAction(
@@ -303,10 +326,28 @@ final class LauncherModel: ObservableObject {
     }
 
     private func updateGhost() {
-        guard case .completingProject(let prefix) = command,
-              case .project(let p)? = rows[safe: selection]?.kind
-        else { ghost = ""; return }
-        ghost = CommandParser.ghostCompletion(typed: prefix, project: p)
+        guard case .completingProject(let prefix) = command else { ghost = ""; return }
+        switch rows[safe: selection]?.kind {
+        case .project(let p)?: ghost = CommandParser.ghostCompletion(typed: prefix, project: p)
+        case .custom(let c)?: ghost = CommandParser.ghostCompletion(typed: prefix, command: c)
+        default: ghost = ""
+        }
+    }
+
+    /// Fills in a custom command's keyword (plus a space if it takes text).
+    private func complete(_ c: CustomCommand) {
+        var rest = ""
+        if case .unknownProject(_, let r) = command { rest = r.trimmingCharacters(in: .whitespaces) }
+        setText(c.keyword + (c.takesQuery || !rest.isEmpty ? " " : "") + rest)
+    }
+
+    private func openCustom(_ c: CustomCommand, query: String) {
+        guard let url = c.resolvedURL(base: settings.baseURL, query: query) else {
+            hint = "This command's URL isn't valid — fix it in Settings"
+            reject()
+            return
+        }
+        open(url)
     }
 
     private func accept(_ project: ProjectRef) {

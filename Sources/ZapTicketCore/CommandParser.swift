@@ -17,6 +17,8 @@ public enum Command: Equatable, Sendable {
     case createIssue(ProjectRef, summary: String, description: String)
     /// First token finished but is not a known project.
     case unknownProject(token: String, rest: String)
+    /// A user-defined command, with any text typed after its keyword.
+    case custom(CustomCommand, query: String)
 }
 
 public enum CommandParser {
@@ -32,7 +34,9 @@ public enum CommandParser {
         return true
     }
 
-    public static func parse(_ raw: String, projects: [ProjectRef]) -> Command {
+    /// - Parameter customCommands: user-defined keywords; they take priority over a project
+    ///   with the same key.
+    public static func parse(_ raw: String, projects: [ProjectRef], customCommands: [CustomCommand] = []) -> Command {
         // Leading whitespace is never meaningful.
         let text = String(raw.drop(while: { $0.isWhitespace }))
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -45,11 +49,20 @@ public enum CommandParser {
         }
 
         // The first token ends at whitespace, '?' or ':'.
+        func custom(_ token: String) -> CustomCommand? {
+            customCommands.first { $0.keyword.caseInsensitiveCompare(token) == .orderedSame }
+        }
+
         guard let end = text.firstIndex(where: { $0.isWhitespace || $0 == "?" || $0 == ":" }) else {
+            if let c = custom(text) { return .custom(c, query: "") }
             return .completingProject(prefix: text)
         }
         let token = String(text[..<end])
         let rest = String(text[end...])
+
+        if let c = custom(token) {
+            return .custom(c, query: rest.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
 
         guard let project = projects.first(where: { $0.shortName.caseInsensitiveCompare(token) == .orderedSame }) else {
             return .unknownProject(token: token, rest: rest)
@@ -100,6 +113,38 @@ public enum CommandParser {
             return $0.project.shortName < $1.project.shortName
         }
         return scored.prefix(limit).map(\.project)
+    }
+
+    /// Ranked custom-command suggestions for a typed prefix (keyword first, then name).
+    public static func matchCustomCommands(_ typed: String, in commands: [CustomCommand], limit: Int = 4) -> [CustomCommand] {
+        let q = typed.lowercased()
+        guard !q.isEmpty else { return [] }
+        var scored: [(score: Int, command: CustomCommand)] = []
+        for c in commands {
+            let k = c.keyword.lowercased(), t = c.title.lowercased()
+            let score: Int
+            if k == q { score = 0 }
+            else if k.hasPrefix(q) { score = 1 }
+            else if t.hasPrefix(q) { score = 2 }
+            else if t.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains(where: { $0.hasPrefix(q) }) { score = 3 }
+            else { continue }
+            scored.append((score, c))
+        }
+        scored.sort {
+            if $0.score != $1.score { return $0.score < $1.score }
+            if $0.command.keyword.count != $1.command.keyword.count { return $0.command.keyword.count < $1.command.keyword.count }
+            return $0.command.keyword.lowercased() < $1.command.keyword.lowercased()
+        }
+        return scored.prefix(limit).map(\.command)
+    }
+
+    /// Inline completion for a custom command's keyword.
+    public static func ghostCompletion(typed: String, command: CustomCommand) -> String {
+        guard !typed.isEmpty,
+              command.keyword.lowercased().hasPrefix(typed.lowercased()),
+              command.keyword.count > typed.count
+        else { return "" }
+        return String(command.keyword.dropFirst(typed.count))
     }
 
     /// The remaining characters to show as inline "ghost" completion, if the

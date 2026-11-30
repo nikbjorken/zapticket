@@ -18,6 +18,8 @@ ZapTicket lives in the menu bar, keeps your YouTrack projects loaded in the back
 | `ROKU ? player crash` | Searches inside the project, with results as you type. |
 | `? login timeout` | Searches all of YouTrack, with results as you type. |
 | `ROKU Crash on start: Happens on 4K models` | Creates an issue — title before the colon, description after — then opens it. |
+| `dash` | Opens one of **your own commands**, e.g. a team dashboard (see below). |
+| `wiki onboarding` | Runs a custom command with text, e.g. a wiki search. |
 
 **Navigating results:** ↑/↓ or hover to pick, Enter or click to open, Esc or click outside to dismiss.
 
@@ -50,6 +52,12 @@ Everything lives in the menu bar popover:
 - **Open tickets in**: any installed browser, or the system default.
 - **Create issues directly**: create through the API and open the new issue (default), or open a prefilled *New Issue* form instead.
 - **Launch at login**
+- **Custom commands**: your own keywords for pages you open all the time. Each one has a keyword, an optional name, and a URL:
+  - `dash` → `https://grafana.example.com/d/abc123/team` opens your dashboard.
+  - `{query}` in the URL is filled with what you type after the keyword: `wiki` → `https://wiki.example.com/search?q={query}`, then type `wiki onboarding`.
+  - URLs starting with `/` open on your YouTrack: `board` → `/agiles/123-4/current`.
+
+  Keywords show up as suggestions while you type, with inline completion. A keyword that matches a project key takes priority, and Settings warns you about it.
 - **Shortcut**: click the field and press any combination (⌥Space, ⌃⌘K, F13…) or both sides of a modifier (⇧ + ⇧, ⌘ + ⌘, ⌥ + ⌥, ⌃ + ⌃). ZapTicket warns about combinations that clash with macOS or other apps.
 
 ## Privacy

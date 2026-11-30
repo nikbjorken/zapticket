@@ -51,6 +51,7 @@ import Foundation
         case .createIssue(let p, let s, let d):
             return ["type": "createIssue", "project": p.shortName, "summary": s, "description": d]
         case .unknownProject(let t, let r): return ["type": "unknownProject", "token": t, "rest": r]
+        case .custom(let c, let q): return ["type": "custom", "keyword": c.keyword, "query": q]
         }
     }
 

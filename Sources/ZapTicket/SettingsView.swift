@@ -56,6 +56,8 @@ struct SettingsView: View {
                     get: { settings.launchAtLogin }, set: { settings.launchAtLogin = $0 }))
             }
 
+            CustomCommandsSection()
+
             Section("Shortcut") {
                 HotkeyRecorder()
                 if settings.hotkeyState == .conflict && !settings.isRecordingHotkey {

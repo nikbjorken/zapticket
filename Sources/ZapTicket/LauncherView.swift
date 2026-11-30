@@ -131,12 +131,14 @@ struct LauncherView: View {
         case .globalSearch, .projectSearch: return "magnifyingglass"
         case .project: return "folder.fill"
         case .createIssue: return "plus.circle.fill"
+        case .custom: return "link"
         }
     }
 
     private var modeTint: some ShapeStyle {
         switch model.command {
         case .createIssue: return AnyShapeStyle(Color.green)
+        case .custom: return AnyShapeStyle(Color.accentColor)
         case .empty, .completingProject, .unknownProject: return AnyShapeStyle(Color.accentColor)
         default: return AnyShapeStyle(.secondary)
         }
@@ -199,6 +201,7 @@ struct LauncherView: View {
     private var enterLabel: String {
         switch model.rows[safe: model.selection]?.kind {
         case .project: return "Complete"
+        case .custom(let c): return c.takesQuery ? "Complete" : "Open"
         case .action: return model.command.isCreate ? "Create" : "Open"
         default: return "Open"
         }
@@ -226,6 +229,29 @@ private struct RowView: View {
                 }
                 Spacer()
                 if selected { KeyCap("⇥") }
+
+            case .custom(let c):
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Color.accentColor.gradient)
+                    .frame(width: 28, height: 28)
+                    .overlay {
+                        Image(systemName: "link").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                    }
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 6) {
+                        Text(c.displayTitle).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                        if c.displayTitle != c.keyword {
+                            Text(c.keyword).font(.system(size: 11, weight: .medium, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 5).padding(.vertical, 1)
+                                .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
+                        }
+                    }
+                    Text(c.displayURL(base: AppSettings.shared.baseURL))
+                        .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer()
+                if selected { KeyCap(c.takesQuery ? "⇥" : "↩") }
 
             case .action(let a):
                 Image(systemName: a.symbol)

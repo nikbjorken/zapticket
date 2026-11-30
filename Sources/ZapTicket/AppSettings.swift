@@ -16,6 +16,11 @@ final class AppSettings: ObservableObject {
     @Published var browserBundleID: String {
         didSet { UserDefaults.standard.set(browserBundleID, forKey: "browser") }
     }
+    /// User-defined keywords that open a URL (dashboards, boards, wikis…).
+    @Published var customCommands: [CustomCommand] {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(customCommands), forKey: "customCommands") }
+    }
+
     @Published var hotkey: Hotkey {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(hotkey), forKey: "hotkey") }
     }
@@ -31,6 +36,8 @@ final class AppSettings: ObservableObject {
     private init() {
         baseURLString = UserDefaults.standard.string(forKey: "baseURL") ?? ""
         createIssuesDirectly = UserDefaults.standard.object(forKey: "createDirectly") as? Bool ?? true
+        customCommands = (UserDefaults.standard.data(forKey: "customCommands"))
+            .flatMap { try? JSONDecoder().decode([CustomCommand].self, from: $0) } ?? []
         hotkey = (UserDefaults.standard.data(forKey: "hotkey")).flatMap { try? JSONDecoder().decode(Hotkey.self, from: $0) } ?? .default
         browserBundleID = UserDefaults.standard.string(forKey: "browser") ?? ""
         token = Keychain.read("token")
