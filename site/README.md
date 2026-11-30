@@ -32,8 +32,8 @@ Preview locally: `python3 -m http.server 4173 --directory site`, then open http:
 
 ## Before you publish
 
-1. **Absolute preview image URL.** Slack, iMessage and X ignore relative image paths. In `index.template.html`, replace `og.jpg` in the `og:image` and `twitter:image` tags with the full URL, e.g. `https://zapticket.example/og.jpg`, then rebuild.
-2. **Upload** `index.html` and `og.jpg` to the same folder on your host.
+1. **Preview image URL.** The page points social previews at `https://zapticket.bjorken.email/og.jpg` (plus `og:url` and a canonical link). If the address changes, update those tags in `index.template.html` and rebuild.
+2. **Upload** `index.html` and `og.jpg` to the root of `https://zapticket.bjorken.email/`.
 3. **Add the page to the README and release notes**, so people coming from GitHub find it.
 
 ## Checking it worked (no trackers needed)

@@ -10,15 +10,17 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="ZapTicket — Two Shift keys. Every ticket.">
 <meta property="og:description" content="A tiny Mac launcher for YouTrack. Press ⇧ + ⇧, type a few letters, hit Enter. Try the live demo — right in your browser.">
-<!-- Social previews need an absolute URL: replace og.jpg with https://<your-host>/og.jpg -->
-<meta property="og:image" content="og.jpg">
+<link rel="canonical" href="https://zapticket.bjorken.email/">
+<meta property="og:url" content="https://zapticket.bjorken.email/">
+<meta property="og:site_name" content="ZapTicket">
+<meta property="og:image" content="https://zapticket.bjorken.email/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="ZapTicket: Two Shift keys. Every ticket.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ZapTicket — Two Shift keys. Every ticket.">
 <meta name="twitter:description" content="A tiny Mac launcher for YouTrack. Try the live demo — right in your browser.">
-<meta name="twitter:image" content="og.jpg">
+<meta name="twitter:image" content="https://zapticket.bjorken.email/og.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236E5BFF'/%3E%3Cstop offset='1' stop-color='%232A1A7A'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FFE45C'/%3E%3Cstop offset='1' stop-color='%23FF7A00'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='url(%23g)'/%3E%3Cpath d='M37 8 17 35h13l-4 21 22-30H34z' fill='url(%23b)' stroke='%23fff' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 /* ───────────── Tokens ───────────── */
@@ -39,7 +41,8 @@
   --gutter: clamp(16px, 4vw, 40px);
 }
 @media (prefers-color-scheme: light) {
-  .grad-text, .vs.win .big { background-image: linear-gradient(100deg, #d9480f, #c2410c 55%, #9a3412); }
+  /* Same yellow→amber as the icon, with a slightly deeper yellow start so it holds up on white. */
+  html .grad-text, html .vs.win .big { background-image: linear-gradient(100deg, #F5CF3D, var(--amber-2) 40%, var(--amber-3) 80%); }
   .eyebrow { color: rgba(20,15,43,.62); }
   :root {
     --bg: #f7f5ff; --bg-2: #efecff; --ink: #140f2b; --ink-2: rgba(20,15,43,.70); --ink-3: rgba(20,15,43,.60); --accent-text: #b45309;
@@ -75,7 +78,11 @@ button { font: inherit; color: inherit; }
 .grad-text {
   background: linear-gradient(100deg, var(--amber-1), var(--amber-2) 40%, var(--amber-3) 80%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
+  /* The gradient only paints inside the box; tight line-heights would cut off
+     descenders (the y in "Every"), so extend the box down without moving anything. */
+  padding-bottom: .16em;
 }
+.hero h1 .line.grad-text { margin-bottom: -.16em; }
 .eyebrow { font: 600 13px/1 var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
 h1, h2, h3 { margin: 0; letter-spacing: -.035em; line-height: .95; }
 h2 { font-size: clamp(40px, 6.4vw, 88px); font-weight: 800; }
@@ -136,21 +143,52 @@ section { position: relative; }
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .fineprint { font-size: 13.5px; color: var(--ink-3); }
 
-/* the shift-shift dare */
-.dare { margin-top: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; font-size: 16px; color: var(--ink-2); }
-.dare .keys { display: flex; align-items: center; gap: 8px; }
-.bigcap {
-  display: inline-flex; align-items: baseline; gap: 6px; padding: 10px 16px; border-radius: 12px; font: 650 20px/1 var(--rounded); color: var(--ink);
-  background: var(--card-2); border: 1px solid var(--line); box-shadow: 0 3px 0 rgba(0,0,0,.35);
-  transition: transform .09s ease, box-shadow .09s ease, background .2s, color .2s;
+/* the shift-shift dare: centred, glowing, and the keys "press themselves" every 5 s */
+.dare {
+  justify-self: center; width: fit-content; max-width: 100%; margin-top: 46px; position: relative; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+  padding: 18px 30px; border-radius: 28px; font-size: clamp(17px, 1.7vw, 21px); color: var(--ink-2);
+  background: color-mix(in srgb, var(--bg-2) 70%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 18px 60px -18px rgba(255,160,30,.45), 0 0 0 1px var(--line);
 }
-.bigcap small { font: 500 11px/1 var(--font); color: var(--ink-3); }
-.bigcap.down { transform: translateY(3px); box-shadow: 0 0 0 rgba(0,0,0,0); background: linear-gradient(180deg, #ffe98a, var(--amber-2)); color: #1a0f00; }
+.dare::before { /* orbiting amber→violet ring, like the download button */
+  content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: inherit; padding: 2px;
+  background: conic-gradient(from var(--spin), transparent 0 50%, var(--amber-1) 65%, var(--violet) 82%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: spin 4s linear infinite;
+}
+.dare::after { /* soft glow that flares each time the keys press */
+  content: ""; position: absolute; inset: -30px; z-index: -2; border-radius: 50px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,190,40,.35), transparent); opacity: 0; animation: flare 5s ease-out infinite 1s;
+}
+@keyframes flare { 0%, 100% { opacity: 0; } 6% { opacity: 1; } 22% { opacity: 0; } }
+.dare-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 16px; }
+.dare-sub { font-size: .78em; color: var(--ink-3); }
+.dare .keys { display: flex; align-items: center; gap: 10px; }
+.bigcap {
+  display: inline-flex; align-items: baseline; gap: 7px; padding: 13px 20px; border-radius: 14px; font: 650 26px/1 var(--rounded); color: var(--ink);
+  background: var(--card-2); border: 1px solid var(--line); box-shadow: 0 4px 0 rgba(0,0,0,.38);
+  transition: transform .09s ease, box-shadow .09s ease, background .2s, color .2s;
+  animation: keypress 5s cubic-bezier(.3, .7, .3, 1) infinite 1s;
+}
+#capR { animation-delay: 1.14s; }               /* left, then right: a chord */
+@keyframes keypress {
+  0%, 16%, 100% { transform: none; box-shadow: 0 4px 0 rgba(0,0,0,.38); }
+  3%  { transform: translateY(4px); box-shadow: 0 0 0 rgba(0,0,0,0); background: linear-gradient(180deg, #ffe98a, var(--amber-2)); color: #1a0f00; }
+  8%  { transform: translateY(-7px); }
+  12% { transform: translateY(1px); }
+}
+.bigcap small { font: 500 12px/1 var(--font); color: var(--ink-3); }
+.bigcap.down { animation: none; transform: translateY(4px); box-shadow: 0 0 0 rgba(0,0,0,0); background: linear-gradient(180deg, #ffe98a, var(--amber-2)); color: #1a0f00; }
 .bigcap.down small { color: rgba(26,15,0,.6); }
-.dare .plus { color: var(--ink-3); font-weight: 600; }
-.dare em { font-style: normal; color: var(--ink); font-weight: 600; }
+.dare .plus { color: var(--ink-3); font-weight: 650; font-size: 1.2em; }
+.dare em { font-style: normal; color: var(--ink); font-weight: 650; }
 .tap-summon { display: none; }
-@media (hover: none) and (pointer: coarse) { .dare .keys, .dare .dare-text { display: none; } .tap-summon { display: inline-flex; } }
+@keyframes hop { 0%, 14%, 100% { transform: none; } 5% { transform: translateY(-8px) scale(1.04); } 10% { transform: translateY(1px); } }
+@media (hover: none) and (pointer: coarse) {
+  .dare .keys, .dare .dare-text { display: none; }
+  .tap-summon { display: inline-flex; animation: hop 5s ease-in-out infinite 1s; }
+}
 
 /* ───────────── Demo stage ───────────── */
 .stage-section { padding: 26px 0 40px; }
@@ -485,11 +523,15 @@ footer a { color: var(--ink-2); }
         </div>
       </div>
       <div class="dare" id="dare">
-        <span class="dare-text">Go on — press</span>
-        <span class="keys" aria-hidden="true">
-          <span class="bigcap" id="capL"><small>left</small>⇧</span><span class="plus">+</span><span class="bigcap" id="capR"><small>right</small>⇧</span>
+        <span class="dare-row">
+          <span class="dare-text">Go on — press</span>
+          <span class="keys" aria-hidden="true">
+            <span class="bigcap" id="capL"><small>left</small>⇧</span><span class="plus">+</span><span class="bigcap" id="capR"><small>right</small>⇧</span>
+          </span>
+          <span class="sr-only">left Shift and right Shift</span>
+          <span class="dare-text"><em>together.</em></span>
         </span>
-        <span class="dare-text"><em>together.</em> Yes, right here, on this page.</span>
+        <span class="dare-sub dare-text">Yes, right here, on this page. ⚡</span>
         <button class="btn btn-ghost btn-sm tap-summon" id="tapSummon" type="button">⚡ Tap to summon the launcher</button>
       </div>
     </div>
@@ -1140,18 +1182,28 @@ el.rows.addEventListener("click", e => { const r = e.target.closest(".row"); if 
 /* ───────── Left ⇧ + Right ⇧ (HotkeyMonitor.swift, in the browser) ───────── */
 const capL = $("capL"), capR = $("capR");
 let lDown = false, rDown = false, armed = true, tainted = false, zappedOnce = false;
+function setSide(side, down) {
+  if (side === "L") { lDown = down; capL.classList.toggle("down", down); }
+  else { rDown = down; capR.classList.toggle("down", down); }
+}
+// Browsers (Safari on macOS especially) often skip the keyup for one Shift key when both
+// are held, so never trust keyup alone: any event that says Shift is up resets everything.
+function shiftReleased() { setSide("L", false); setSide("R", false); armed = true; tainted = false; }
 addEventListener("keydown", e => {
-  if (e.code === "ShiftLeft") { lDown = true; capL.classList.add("down"); }
-  else if (e.code === "ShiftRight") { rDown = true; capR.classList.add("down"); }
+  if (!e.shiftKey && e.key !== "Shift") { shiftReleased(); return; }
+  if (e.code === "ShiftLeft") setSide("L", true);
+  else if (e.code === "ShiftRight") setSide("R", true);
   else if (lDown || rDown) tainted = true;
   if (lDown && rDown && armed && !tainted && !e.metaKey && !e.ctrlKey && !e.altKey) { armed = false; chord(); }
-});
+}, true);
 addEventListener("keyup", e => {
-  if (e.code === "ShiftLeft") { lDown = false; capL.classList.remove("down"); }
-  if (e.code === "ShiftRight") { rDown = false; capR.classList.remove("down"); }
-  if (!lDown && !rDown) { armed = true; tainted = false; }
-});
-addEventListener("blur", () => { lDown = rDown = false; armed = true; tainted = false; capL.classList.remove("down"); capR.classList.remove("down"); });
+  if (e.code === "ShiftLeft") setSide("L", false);
+  if (e.code === "ShiftRight") setSide("R", false);
+  if (!e.shiftKey || (!lDown && !rDown)) shiftReleased();
+}, true);
+for (const type of ["pointermove", "pointerdown"]) addEventListener(type, e => { if (!e.shiftKey && (lDown || rDown || !armed)) shiftReleased(); }, { passive: true, capture: true });
+addEventListener("blur", shiftReleased);
+document.addEventListener("visibilitychange", shiftReleased);
 
 function chord() {
   zap();
