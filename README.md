@@ -4,6 +4,8 @@
 
 ZapTicket lives in the menu bar, keeps your YouTrack projects loaded in the background, and is built to feel instant: native SwiftUI + AppKit, Liquid Glass on macOS 26, no Electron, no web views.
 
+**[⬇ Download ZapTicket for macOS](https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg)** (always the latest version · [all releases](https://github.com/nikbjorken/zapticket/releases))
+
 ---
 
 ## What you can type
@@ -32,7 +34,7 @@ In create mode the input grows into a small editor:
 
 ## Install
 
-1. Download the latest `ZapTicket-x.y.dmg` and drag **ZapTicket** to **Applications**.
+1. [Download **ZapTicket.dmg**](https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg) and drag **ZapTicket** to **Applications**.
 2. Open it. If macOS says it can't verify the developer, go to **System Settings → Privacy & Security** and click **Open Anyway** (only needed once for builds that aren't notarized).
 3. Click the ⚡ in the menu bar and fill in:
    - **YouTrack URL**, e.g. `https://yourcompany.youtrack.cloud`
@@ -71,19 +73,25 @@ scripts/build-app.sh --install  # copy to /Applications and launch
 
 `build-app.sh` signs with your *Apple Development* identity if you have one. A stable signature means macOS keeps the Input Monitoring permission across rebuilds.
 
-### Making a release
+### Publishing a release
 
 ```bash
-scripts/release.sh              # → dist/ZapTicket-<version>.dmg
+scripts/publish.sh 1.1                # notes generated from commits
+scripts/publish.sh 1.1 notes/1.1.md   # or your own release notes
 ```
 
-This builds a universal binary, renders the app icon and the DMG background (both drawn in code in `scripts/assets/draw.swift`), and lays out the DMG window with the app, an arrow, and the Applications folder.
+It checks that you're on a clean, up-to-date `main`, bumps the version and build number in `Support/Info.plist`, builds the DMG, commits and pushes `Release v1.1`, and creates the GitHub release with two files attached:
 
-To ship a build that opens without the *Open Anyway* step, you need a **Developer ID Application** certificate and notarization:
+- `ZapTicket-1.1.dmg`, the versioned file
+- `ZapTicket.dmg`, so [`…/releases/latest/download/ZapTicket.dmg`](https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg) always serves the newest version
+
+To build the DMG without publishing, run `scripts/release.sh`. It builds a universal binary, renders the app icon and DMG background (drawn in code in `scripts/assets/draw.swift`), and lays out the DMG window with the app, an arrow, and the Applications folder.
+
+To ship builds that open without the *Open Anyway* step, you need a **Developer ID Application** certificate and notarization:
 
 ```bash
 xcrun notarytool store-credentials zapticket   # once; stores the app-specific password in your Keychain
-NOTARY_PROFILE=zapticket scripts/release.sh
+NOTARY_PROFILE=zapticket scripts/publish.sh 1.1
 ```
 
 ### Project layout
@@ -111,3 +119,17 @@ ZapTicket started as a Jira ticket creator. That version is preserved on the [`a
 ## Author
 
 Made by Niklas Bjorken · [github.com/nikbjorken/zapticket](https://github.com/nikbjorken/zapticket)
+
+## License
+
+© 2026 Niklas Bjorken. ZapTicket is released under the [MIT License](LICENSE).
+
+You're free to use, copy, modify, and distribute it, including commercially, as long as the copyright notice and license text are kept with copies or substantial portions of the software.
+
+ZapTicket is an independent project and is not affiliated with or endorsed by JetBrains. YouTrack is a trademark of JetBrains s.r.o.
+
+## Disclaimer
+
+ZapTicket is provided **"as is"**, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and non-infringement. There is no guarantee that it works correctly, keeps working with future versions of macOS or YouTrack, or is free of bugs. You use it at your own risk.
+
+In no event shall the author be liable for any claim, damages, data loss, or other liability arising from, out of, or in connection with the software or its use, including issues created, changed, or opened in your YouTrack instance and credentials stored on your Mac. The [LICENSE](LICENSE) contains the full warranty disclaimer and limitation of liability.

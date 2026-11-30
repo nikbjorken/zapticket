@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a distributable dist/ZapTicket-<version>.dmg:
+# Builds a distributable dist/ZapTicket-<version>.dmg (plus an unversioned dist/ZapTicket.dmg):
 #   universal (Apple silicon + Intel) app with icon, signed, inside a DMG
 #   whose window shows the app, an arrow, and the Applications folder.
 #
@@ -146,4 +146,8 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   xcrun stapler staple "$DMG"
 fi
 
-echo "✓ $DMG ($(du -h "$DMG" | cut -f1))"
+# Unversioned copy, so .../releases/latest/download/ZapTicket.dmg always
+# points at the newest release.
+cp "$DMG" dist/ZapTicket.dmg
+
+echo "✓ $DMG ($(du -h "$DMG" | cut -f1)) + dist/ZapTicket.dmg"
