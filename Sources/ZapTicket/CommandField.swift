@@ -124,7 +124,7 @@ struct CommandField: NSViewRepresentable {
                         textView.insertText("\n", replacementRange: textView.selectedRange())
                     } else {
                         model.flashHint("Line breaks work when creating an issue: PROJ Title")
-                        NSSound.beep()
+                        model.reject()
                     }
                 case #selector(NSResponder.cancelOperation(_:)): model.dismiss()
                 default: return false

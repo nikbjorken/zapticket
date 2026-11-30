@@ -46,6 +46,15 @@ struct LauncherView: View {
         .frame(width: Self.width)
         .modifier(GlassCard(cornerRadius: cornerRadius))
         .shadow(color: .black.opacity(0.28), radius: 28, y: 14)
+        // Shake when a command can't run: 0 → -6 → +5 → 0 pt over 0.22 s, linear,
+        // matching bump() on the landing page.
+        .keyframeAnimator(initialValue: CGFloat(0), trigger: model.shakeCount) { content, x in
+            content.offset(x: x)
+        } keyframes: { _ in
+            LinearKeyframe(CGFloat(-6), duration: 0.22 / 3)
+            LinearKeyframe(CGFloat(5), duration: 0.22 / 3)
+            LinearKeyframe(CGFloat(0), duration: 0.22 / 3)
+        }
         .contentShape(RoundedRectangle(cornerRadius: cornerRadius))
         .onTapGesture {} // swallow taps so they don't dismiss
         .animation(.snappy(duration: 0.18), value: model.rows.map(\.id))

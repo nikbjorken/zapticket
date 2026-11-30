@@ -44,6 +44,8 @@ final class LauncherModel: ObservableObject {
     @Published private(set) var hint: String?
     @Published private(set) var error: String?
     @Published private(set) var images: [PastedImage] = []
+    /// Bumped whenever a command can't run; the view shakes the card on each change.
+    @Published private(set) var shakeCount = 0
     /// Height the input needs; grows when the text has line breaks.
     @Published var editorHeight: CGFloat = CommandField.singleLineHeight
 
@@ -96,6 +98,13 @@ final class LauncherModel: ObservableObject {
         }
     }
 
+    /// "Can't do that": system beep plus a quick sideways shake of the launcher,
+    /// the same motion as the web demo.
+    func reject() {
+        NSSound.beep()
+        shakeCount &+= 1
+    }
+
     /// Shows a hint briefly (until the next keystroke).
     func flashHint(_ message: String) { hint = message }
 
@@ -108,12 +117,12 @@ final class LauncherModel: ObservableObject {
         guard !found.isEmpty else { return false }
         guard isCreating else {
             hint = "Images can be added while creating an issue: PROJ Title"
-            NSSound.beep()
+            reject()
             return true
         }
         guard settings.createIssuesDirectly else {
             hint = "Turn on “Create issues directly” in Settings to attach images"
-            NSSound.beep()
+            reject()
             return true
         }
         images.append(contentsOf: found)
@@ -187,14 +196,14 @@ final class LauncherModel: ObservableObject {
 
     func activate(_ index: Int) {
         guard let row = rows[safe: index] else {
-            NSSound.beep()
+            reject()
             return
         }
         switch row.kind {
         case .project(let p): accept(p)
         case .issue(let issue): open(WebLinks.issue(baseURL, id: issue.idReadable))
         case .action(let a):
-            if a.enabled { a.run() } else { NSSound.beep() }
+            if a.enabled { a.run() } else { reject() }
         }
     }
 
