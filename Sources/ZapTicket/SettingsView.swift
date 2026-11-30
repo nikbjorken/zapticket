@@ -70,15 +70,12 @@ struct SettingsView: View {
                     Label(warning, systemImage: "info.circle").foregroundStyle(.orange).font(.callout)
                 }
                 if settings.hotkey.needsInputMonitoring {
-                    LabeledContent {
+                    SubtitledRow("Input Monitoring", subtitle: "Needed to tell left and right modifier keys apart.") {
                         if hasInputMonitoring {
                             Label("Granted", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                         } else {
                             Button("Grant Access…") { onPermissionRequest() }
                         }
-                    } label: {
-                        Text("Input Monitoring")
-                        Text("Needed to tell left and right modifier keys apart.")
                     }
                 }
             }

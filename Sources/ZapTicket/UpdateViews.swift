@@ -69,19 +69,15 @@ struct UpdateStatusRow: View {
     @ObservedObject var updater = Updater.shared
 
     var body: some View {
-        LabeledContent {
-            HStack(spacing: 8) {
-                if updater.phase == .checking {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Button("Check Now") { Task { await updater.check() } }
-                        .buttonStyle(.link)
-                        .disabled(!updater.canUpdateInPlace)
-                }
+        SubtitledRow("Updates", subtitle: status,
+                     subtitleStyle: statusIsProblem ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.secondary)) {
+            if updater.phase == .checking {
+                ProgressView().controlSize(.small)
+            } else {
+                Button("Check Now") { Task { await updater.check() } }
+                    .buttonStyle(.link)
+                    .disabled(!updater.canUpdateInPlace)
             }
-        } label: {
-            Text("Updates")
-            Text(status).foregroundStyle(statusIsProblem ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.secondary))
         }
     }
 
@@ -97,5 +93,36 @@ struct UpdateStatusRow: View {
         rel.unitsStyle = .full
         let when = Date().timeIntervalSince(date) < 60 ? "just now" : rel.localizedString(for: date, relativeTo: Date())
         return "Up to date · checked \(when)"
+    }
+}
+
+/// A settings row with a title, a secondary line under it, and a trailing control
+/// centred against both lines. (LabeledContent lines the control up with the title only.)
+struct SubtitledRow<Trailing: View>: View {
+    let title: String
+    let subtitle: String
+    var subtitleStyle: AnyShapeStyle = AnyShapeStyle(.secondary)
+    @ViewBuilder var trailing: Trailing
+
+    init(_ title: String, subtitle: String, subtitleStyle: AnyShapeStyle = AnyShapeStyle(.secondary),
+         @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.subtitle = subtitle
+        self.subtitleStyle = subtitleStyle
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(subtitleStyle)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            trailing
+        }
     }
 }
