@@ -189,7 +189,10 @@ hdiutil detach -quiet "$MOUNT"
 rm -f "$DMG"
 hdiutil convert -quiet "$RW" -format UDZO -imagekey zlib-level=9 -o "$DMG"
 rm -rf "$TMPDIR_DMG"; trap - EXIT
-[[ -n "$IDENTITY" ]] && codesign --force "$TIMESTAMP" --sign "$IDENTITY" "$DMG"
+# Only sign the DMG with Developer ID (for notarization). A DMG signed with any other
+# certificate, e.g. self-signed, is refused by macOS when downloaded, before it can
+# even be opened; an unsigned DMG opens normally. The app inside stays signed either way.
+if [[ "$IDENTITY" == "Developer ID"* ]]; then codesign --force "$TIMESTAMP" --sign "$IDENTITY" "$DMG"; fi
 
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   echo "▸ Notarizing (a few minutes)"
