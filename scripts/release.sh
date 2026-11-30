@@ -3,13 +3,14 @@
 #   universal (Apple silicon + Intel) app with icon, signed, inside a DMG
 #   whose window shows the app, an arrow, and the Applications folder.
 #
-# Signing / notarization (optional but recommended for sharing):
-#   SIGN_IDENTITY   defaults to a "Developer ID Application" identity, then an
-#                   "Apple Development" one (a stable signature lets macOS keep
-#                   Input Monitoring across in-app updates), then ad-hoc. Without
-#                   Developer ID + notarization,
-#                   otherwise ad-hoc. Friends can only open a non-notarized build via
-#                   System Settings → Privacy & Security → "Open Anyway".
+# Signing:
+#   Ad-hoc by default. This script never picks a certificate from the keychain by
+#   itself: certificates there may belong to someone else's team (e.g. an employer).
+#   SIGN_IDENTITY   set it explicitly to sign with a certificate you own, ideally a
+#                   "Developer ID Application" one. The script shows the team and
+#                   organisation and asks before signing.
+#   Without Developer ID + notarization, people open the first install via
+#   System Settings → Privacy & Security → "Open Anyway".
 #   NOTARY_PROFILE  name of a notarytool keychain profile. Create it once with
 #                   `xcrun notarytool store-credentials <name>` (it prompts for the
 #                   app-specific password, which then lives in your Keychain).
@@ -44,15 +45,14 @@ cp Support/Info.plist "$APP/Contents/Info.plist"
 cp "$WORK/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 echo "▸ Signing"
-find_identity() { security find-identity -v -p codesigning 2>/dev/null | awk -F'"' -v kind="$1" '$0 ~ kind {print $2; exit}'; }
-IDENTITY="${SIGN_IDENTITY:-$(find_identity "Developer ID Application")}"
-IDENTITY="${IDENTITY:-$(find_identity "Apple Development")}"
+IDENTITY="${SIGN_IDENTITY:-}"
 if [[ -n "$IDENTITY" ]]; then
+  scripts/confirm-identity.sh "$IDENTITY" || exit 1
   codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
   echo "  signed with $(echo "$IDENTITY" | sed -E 's/:.*//')"
 else
   codesign --force --options runtime --sign - "$APP"
-  echo "  ad-hoc signed (no signing certificate found; in-app updates will reset Input Monitoring)"
+  echo "  ad-hoc signed (set SIGN_IDENTITY to use a certificate you own)"
 fi
 
 echo "▸ Packaging the in-app update (zip + checksum)"

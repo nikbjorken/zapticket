@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds build/ZapTicket.app. Usage: scripts/build-app.sh [--install]
 #   --install  copies the app to /Applications and (re)launches it.
-# Signing: uses $SIGN_IDENTITY, else the first "Apple Development" identity, else ad-hoc.
+# Signing: ad-hoc unless you set $SIGN_IDENTITY to a certificate you own. Never picks
+# one from the keychain by itself (they may belong to someone else's team).
 # A stable identity matters: macOS ties the Input Monitoring grant to the signature,
 # so ad-hoc builds need the permission re-granted after every rebuild.
 set -euo pipefail
@@ -30,11 +31,9 @@ fi
 cp "$ICNS" "$APP/Contents/Resources/AppIcon.icns"
 
 IDENTITY="${SIGN_IDENTITY:-}"
-if [[ -z "$IDENTITY" ]]; then
-  IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')"
-fi
+if [[ -n "$IDENTITY" ]]; then scripts/confirm-identity.sh "$IDENTITY" || exit 1; fi
 codesign --force --options runtime --sign "${IDENTITY:--}" "$APP" >/dev/null
-if [[ -n "$IDENTITY" ]]; then echo "Built $APP (signed with developer identity)"; else echo "Built $APP (ad-hoc signed)"; fi
+if [[ -n "$IDENTITY" ]]; then echo "Built $APP (signed with SIGN_IDENTITY)"; else echo "Built $APP (ad-hoc signed)"; fi
 
 if [[ "${1:-}" == "--install" ]]; then
   pkill -x ZapTicket 2>/dev/null && sleep 1 || true

@@ -93,7 +93,7 @@ scripts/build-app.sh            # → build/ZapTicket.app
 scripts/build-app.sh --install  # copy to /Applications and launch
 ```
 
-`build-app.sh` signs with your *Apple Development* identity if you have one. A stable signature means macOS keeps the Input Monitoring permission across rebuilds.
+`build-app.sh` signs ad-hoc unless you set `SIGN_IDENTITY`. With ad-hoc signing, macOS may ask for Input Monitoring again after a rebuild.
 
 ### Publishing a release
 
@@ -108,7 +108,7 @@ It checks that you're on a clean, up-to-date `main`, bumps the version and build
 - `ZapTicket.dmg`, so [`…/releases/latest/download/ZapTicket.dmg`](https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg) always serves the newest version
 - `ZapTicket.app.zip` and `ZapTicket.app.zip.sha256`, which running copies use to update themselves
 
-Release builds are signed with a *Developer ID Application* certificate if you have one, otherwise with your *Apple Development* certificate. A stable signature means macOS keeps the Input Monitoring permission across updates.
+Release builds are **ad-hoc signed** unless you set `SIGN_IDENTITY` to a certificate you own. The scripts never pick a certificate from your keychain by themselves, because certificates there can belong to someone else's team, such as an employer. They also show who a certificate belongs to and ask before using it. A *Developer ID Application* certificate of your own gives a stable signature, which lets macOS keep the Input Monitoring permission across updates, and allows notarization.
 
 To build the DMG without publishing, run `scripts/release.sh`. It builds a universal binary, renders the app icon and DMG background (drawn in code in `scripts/assets/draw.swift`), and lays out the DMG window with the app, an arrow, and the Applications folder.
 
