@@ -11,6 +11,7 @@ struct LauncherView: View {
     @ObservedObject var model: LauncherModel
     @ObservedObject var presentation: PresentationState
     @Namespace private var selectionNS
+    @Environment(\.colorScheme) private var colorScheme
 
     static let width: CGFloat = 680
     private let cornerRadius: CGFloat = 22
@@ -135,11 +136,27 @@ struct LauncherView: View {
         }
     }
 
+    /// The landing page's highlight gradient (yellow → amber → orange), with the
+    /// slightly deeper yellow start it uses in light mode so the bolt holds up on white.
+    private var boltGradient: LinearGradient {
+        let start = colorScheme == .dark ? Color(red: 1.0, green: 0.894, blue: 0.361)    // #FFE45C
+                                         : Color(red: 0.961, green: 0.812, blue: 0.239)  // #F5CF3D
+        return LinearGradient(
+            stops: [
+                .init(color: start, location: 0),
+                .init(color: Color(red: 1.0, green: 0.698, blue: 0.118), location: 0.4),   // #FFB21E
+                .init(color: Color(red: 1.0, green: 0.478, blue: 0.0), location: 0.8),     // #FF7A00
+            ],
+            // The 26 pt slot is wider than the bolt, so span just the glyph, top-left → bottom-right
+            // (like the bolt in the app icon), so the yellow start actually shows.
+            startPoint: UnitPoint(x: 0.3, y: 0.12), endPoint: UnitPoint(x: 0.7, y: 0.95))
+    }
+
     private var modeTint: some ShapeStyle {
         switch model.command {
         case .createIssue: return AnyShapeStyle(Color.green)
         case .custom: return AnyShapeStyle(Color.accentColor)
-        case .empty, .completingProject, .unknownProject: return AnyShapeStyle(Color.accentColor)
+        case .empty, .completingProject, .unknownProject: return AnyShapeStyle(boltGradient)
         default: return AnyShapeStyle(.secondary)
         }
     }
