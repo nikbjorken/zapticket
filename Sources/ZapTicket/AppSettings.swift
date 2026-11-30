@@ -41,8 +41,10 @@ final class AppSettings: ObservableObject {
         hotkey = (UserDefaults.standard.data(forKey: "hotkey")).flatMap { try? JSONDecoder().decode(Hotkey.self, from: $0) } ?? .default
         browserBundleID = UserDefaults.standard.string(forKey: "browser") ?? ""
         #if DEBUG
-        // Debug snapshot/stress runs never touch the Keychain (it would prompt for access).
-        token = CommandLine.arguments.contains("--snapshot-settings") ? nil : Keychain.read("token")
+        // Debug snapshot, stress and update test runs never touch the Keychain (it would prompt for access).
+        let testRun = CommandLine.arguments.contains("--snapshot-settings")
+            || ProcessInfo.processInfo.environment["ZT_UPDATE_AUTOINSTALL"] != nil
+        token = testRun ? nil : Keychain.read("token")
         #else
         token = Keychain.read("token")
         #endif

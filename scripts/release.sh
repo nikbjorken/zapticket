@@ -6,7 +6,9 @@
 # Signing:
 #   Ad-hoc by default. This script never picks a certificate from the keychain by
 #   itself: certificates there may belong to someone else's team (e.g. an employer).
-#   SIGN_IDENTITY   set it explicitly to sign with a certificate you own, ideally a
+#   SIGN_IDENTITY   set it (or put it in scripts/signing.local) to sign with a
+#                   certificate you own: a self-signed one keeps macOS permissions
+#                   across updates; a Developer ID one also allows notarization. Ideally a
 #                   "Developer ID Application" one. The script shows the team and
 #                   organisation and asks before signing.
 #   Without Developer ID + notarization, people open the first install via
@@ -45,10 +47,14 @@ cp Support/Info.plist "$APP/Contents/Info.plist"
 cp "$WORK/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 echo "▸ Signing"
+# Your explicit signing choice, kept out of git (see scripts/signing.local.example).
+[[ -z "${SIGN_IDENTITY:-}" && -f scripts/signing.local ]] && source scripts/signing.local
 IDENTITY="${SIGN_IDENTITY:-}"
+# Apple's timestamp service only accepts Apple-issued (Developer ID) certificates.
+TIMESTAMP="--timestamp=none"; [[ "$IDENTITY" == "Developer ID"* ]] && TIMESTAMP="--timestamp"
 if [[ -n "$IDENTITY" ]]; then
   scripts/confirm-identity.sh "$IDENTITY" || exit 1
-  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+  codesign --force --options runtime "$TIMESTAMP" --sign "$IDENTITY" "$APP"
   echo "  signed with $(echo "$IDENTITY" | sed -E 's/:.*//')"
 else
   codesign --force --options runtime --sign - "$APP"
@@ -183,7 +189,7 @@ hdiutil detach -quiet "$MOUNT"
 rm -f "$DMG"
 hdiutil convert -quiet "$RW" -format UDZO -imagekey zlib-level=9 -o "$DMG"
 rm -rf "$TMPDIR_DMG"; trap - EXIT
-[[ -n "$IDENTITY" ]] && codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+[[ -n "$IDENTITY" ]] && codesign --force "$TIMESTAMP" --sign "$IDENTITY" "$DMG"
 
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   echo "▸ Notarizing (a few minutes)"

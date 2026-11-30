@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds build/ZapTicket.app. Usage: scripts/build-app.sh [--install]
 #   --install  copies the app to /Applications and (re)launches it.
-# Signing: ad-hoc unless you set $SIGN_IDENTITY to a certificate you own. Never picks
+# Signing: ad-hoc unless you set $SIGN_IDENTITY (or scripts/signing.local) to a certificate you own. Never picks
 # one from the keychain by itself (they may belong to someone else's team).
 # A stable identity matters: macOS ties the Input Monitoring grant to the signature,
 # so ad-hoc builds need the permission re-granted after every rebuild.
@@ -30,10 +30,11 @@ if [[ ! -f "$ICNS" || scripts/assets/draw.swift -nt "$ICNS" ]]; then
 fi
 cp "$ICNS" "$APP/Contents/Resources/AppIcon.icns"
 
-IDENTITY="${SIGN_IDENTITY:-}"
-if [[ -n "$IDENTITY" ]]; then scripts/confirm-identity.sh "$IDENTITY" || exit 1; fi
+# Your explicit signing choice, kept out of git (see scripts/signing.local.example).
+[[ -z "${SIGN_IDENTITY:-}" && -f scripts/signing.local ]] && source scripts/signing.local
+IDENTITY="${SIGN_IDENTITY:-}"   # local builds only: shown, not asked
 codesign --force --options runtime --sign "${IDENTITY:--}" "$APP" >/dev/null
-if [[ -n "$IDENTITY" ]]; then echo "Built $APP (signed with SIGN_IDENTITY)"; else echo "Built $APP (ad-hoc signed)"; fi
+if [[ -n "$IDENTITY" ]]; then echo "Built $APP (signed with \"$IDENTITY\")"; else echo "Built $APP (ad-hoc signed)"; fi
 
 if [[ "${1:-}" == "--install" ]]; then
   pkill -x ZapTicket 2>/dev/null && sleep 1 || true

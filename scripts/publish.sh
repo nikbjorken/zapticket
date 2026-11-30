@@ -46,6 +46,7 @@ REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 echo "About to publish ZapTicket $VERSION (build $BUILD) to $REPO"
 echo "  current version: $CURRENT"
 echo "  notes: ${NOTES_FILE:-generated from commits since the last release}"
+[[ -z "${SIGN_IDENTITY:-}" && -f scripts/signing.local ]] && source scripts/signing.local
 echo "  signing: ${SIGN_IDENTITY:-ad-hoc (no certificate)}"
 read -r -p "Continue? [y/N] " answer
 [[ "$answer" =~ ^[Yy] ]] || die "cancelled"

@@ -76,7 +76,7 @@ Before replacing anything, the update must pass four checks:
 - its SHA-256 matches the checksum published with the release
 - it's the same app (bundle ID) and the version the release says
 - its code signature is valid
-- it's signed by the same developer as the copy you're running
+- it's signed with the same certificate (or Apple team) as the copy you're running
 
 If any check fails, nothing is changed and Settings says why.
 
@@ -116,7 +116,9 @@ It checks that you're on a clean, up-to-date `main`, bumps the version and build
 - `ZapTicket.dmg`, so [`…/releases/latest/download/ZapTicket.dmg`](https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg) always serves the newest version
 - `ZapTicket.app.zip` and `ZapTicket.app.zip.sha256`, which running copies use to update themselves
 
-Release builds are **ad-hoc signed** unless you set `SIGN_IDENTITY` to a certificate you own. The scripts never pick a certificate from your keychain by themselves, because certificates there can belong to someone else's team, such as an employer. They also show who a certificate belongs to and ask before using it. A *Developer ID Application* certificate of your own gives a stable signature, which lets macOS keep the Input Monitoring permission across updates, and allows notarization.
+Release builds are **ad-hoc signed** unless you choose a certificate you own: set `SIGN_IDENTITY`, or put it in `scripts/signing.local` (git-ignored; see `scripts/signing.local.example`).
+
+Recommended: a **self-signed code-signing certificate**, e.g. "ZapTicket Code Signing" (Keychain Access → Certificate Assistant → Create a Certificate → Self-Signed Root, Code Signing). macOS then recognises every build as the same app, so Input Monitoring survives updates, and the in-app updater only accepts updates signed with that certificate. Back it up: export it from Keychain Access as a .p12 into your password manager. If you lose it, users must grant Input Monitoring once more and update manually. The scripts never pick a certificate from your keychain by themselves, because certificates there can belong to someone else's team, such as an employer. They also show who a certificate belongs to and ask before using it. A *Developer ID Application* certificate of your own gives a stable signature, which lets macOS keep the Input Monitoring permission across updates, and allows notarization.
 
 To build the DMG without publishing, run `scripts/release.sh`. It builds a universal binary, renders the app icon and DMG background (drawn in code in `scripts/assets/draw.swift`), and lays out the DMG window with the app, an arrow, and the Applications folder.
 

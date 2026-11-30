@@ -195,9 +195,17 @@ final class Updater: ObservableObject {
     }
 
     private nonisolated static func verifySignature(of app: URL, bundleID: String) throws {
+        // The update must come from the same signer as the running copy:
+        // the same Apple team, or the same certificate for self-signed builds.
+        // Ad-hoc copies have no signer to compare, so only the app ID is checked.
         var requirementText = "identifier \"\(bundleID)\""
-        if let team = currentTeamID() {
+        switch currentSigner() {
+        case .team(let team):
             requirementText += " and anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
+        case .certificate(let sha1):
+            requirementText += " and certificate leaf = H\"\(sha1)\""
+        case .adhoc:
+            break
         }
         var staticCode: SecStaticCode?
         var requirement: SecRequirement?
@@ -211,7 +219,7 @@ final class Updater: ObservableObject {
         switch status {
         case errSecSuccess: return
         case errSecCSReqFailed:
-            throw UpdateError("The update isn't signed by the same developer as this copy of ZapTicket, so it wasn't installed.")
+            throw UpdateError("The update isn't signed with the same certificate as this copy of ZapTicket, so it wasn't installed.")
         case errSecCSUnsigned:
             throw UpdateError("The update isn't signed, so it wasn't installed.")
         default:
@@ -219,8 +227,10 @@ final class Updater: ObservableObject {
         }
     }
 
-    /// Team ID of the running app's signature, if it has one (ad-hoc builds don't).
-    private nonisolated static func currentTeamID() -> String? {
+    enum Signer: Equatable { case team(String), certificate(sha1: String), adhoc }
+
+    /// Who signed the running app: an Apple team, a specific (e.g. self-signed) certificate, or nobody.
+    nonisolated static func currentSigner() -> Signer {
         var code: SecCode?
         var staticCode: SecStaticCode?
         var info: CFDictionary?
@@ -228,8 +238,13 @@ final class Updater: ObservableObject {
               SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
               SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
               let dict = info as? [String: Any]
-        else { return nil }
-        return dict[kSecCodeInfoTeamIdentifier as String] as? String
+        else { return .adhoc }
+        if let team = dict[kSecCodeInfoTeamIdentifier as String] as? String, !team.isEmpty { return .team(team) }
+        if let certs = dict[kSecCodeInfoCertificates as String] as? [SecCertificate], let leaf = certs.first {
+            let der = SecCertificateCopyData(leaf) as Data
+            return .certificate(sha1: Insecure.SHA1.hash(data: der).map { String(format: "%02x", $0) }.joined())
+        }
+        return .adhoc
     }
 
     private nonisolated static func run(_ tool: String, _ args: [String]) throws {
