@@ -69,7 +69,12 @@ final class LauncherModel: ObservableObject {
     /// Height the input needs; grows when the text has line breaks.
     @Published var editorHeight: CGFloat = CommandField.singleLineHeight
 
+    /// The text has real line breaks: arrows move the caret instead of the selection.
     var isMultiline: Bool { text.contains("\n") }
+    /// Set by the field when the text is wider than one line of input.
+    @Published var overflowsLine = false
+    /// Show the wrapping text editor instead of the single large line.
+    var usesEditor: Bool { isMultiline || overflowsLine }
 
     /// Line breaks only make sense in an issue's title/description.
     var allowsLineBreaks: Bool {
@@ -207,6 +212,19 @@ final class LauncherModel: ObservableObject {
         guard rows.indices.contains(index), isSelectable(rows[index]) else { return }
         selection = index
         updateGhost()
+    }
+
+    /// Space typed at the end of a half-typed project or command: complete it like Tab
+    /// ("adm␣" → "ADMIN "). Returns false when there's nothing to complete, so the space is
+    /// inserted as usual.
+    func spaceCompletes() -> Bool {
+        guard case .completingProject = command else { return false }
+        switch rows[safe: selection]?.kind {
+        case .project(let p)?: accept(p)
+        case .custom(let c)?: setText(c.keyword + " ")
+        default: return false
+        }
+        return true
     }
 
     /// Tab: complete the selected project or custom command, otherwise do nothing.

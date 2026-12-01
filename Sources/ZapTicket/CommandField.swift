@@ -3,7 +3,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The launcher's input. One line with a large font normally; when the text contains
-/// line breaks (⌥↩ or a multi-line paste) it becomes a small, scrolling text editor.
+/// line breaks (⌥↩ or a multi-line paste), or is too wide to fit on the line, it becomes a
+/// small, wrapping, scrolling text editor so everything typed stays visible.
 struct CommandField: NSViewRepresentable {
     @ObservedObject var model: LauncherModel
 
@@ -33,7 +34,14 @@ struct CommandField: NSViewRepresentable {
             MainActor.assumeIsolated { model?.pasteImages(from: pasteboard) ?? false }
         }
 
-        let scroll = NSScrollView()
+        let scroll = CommandScrollView()
+        scroll.onResize = { [weak scroll, weak model] in
+            // The field's width is only known after layout; re-check whether the text fits.
+            MainActor.assumeIsolated {
+                guard let scroll, let model, let tv = scroll.documentView as? CommandTextView else { return }
+                Self.updateOverflow(tv.string, width: scroll.contentSize.width, model: model)
+            }
+        }
         scroll.drawsBackground = false
         scroll.borderType = .noBorder
         scroll.hasVerticalScroller = false
@@ -62,7 +70,8 @@ struct CommandField: NSViewRepresentable {
 
     /// Applies single-line vs. editor layout and reports the needed height.
     private func configure(_ textView: CommandTextView, scroll: NSScrollView, coordinator: Coordinator) {
-        let multiline = model.isMultiline
+        Self.updateOverflow(textView.string, width: scroll.contentSize.width, model: model)
+        let multiline = model.usesEditor
         let font = multiline ? Self.editorFont : Self.singleLineFont
         if textView.font != font { textView.font = font }
         textView.typingAttributes[.font] = font
@@ -78,6 +87,13 @@ struct CommandField: NSViewRepresentable {
             container.widthTracksTextView = true
             container.containerSize = NSSize(width: scroll.contentSize.width, height: .greatestFiniteMagnitude)
             textView.textContainerInset = NSSize(width: 0, height: 16)
+            // Coming from the single line, the view may be wide and scrolled sideways: snap it back.
+            if textView.frame.width != scroll.contentSize.width {
+                textView.setFrameSize(NSSize(width: scroll.contentSize.width, height: textView.frame.height))
+                scroll.contentView.scroll(to: NSPoint(x: 0, y: scroll.contentView.bounds.origin.y))
+                scroll.reflectScrolledClipView(scroll.contentView)
+                textView.scrollRangeToVisible(textView.selectedRange())
+            }
             scroll.hasVerticalScroller = true
         } else {
             // One line that scrolls sideways, vertically centred in the input row.
@@ -99,6 +115,18 @@ struct CommandField: NSViewRepresentable {
         }
     }
 
+    /// Whether the text, laid out on the single large line, would reach the field's right edge.
+    /// Measured independently of the current layout so the switch doesn't flip-flop.
+    @MainActor
+    static func updateOverflow(_ text: String, width: CGFloat, model: LauncherModel) {
+        guard width > 0 else { return }   // not laid out yet
+        let needed = (text as NSString).size(withAttributes: [.font: singleLineFont]).width
+        let overflows = !text.isEmpty && needed > width - 4   // leave room for the caret
+        if model.overflowsLine != overflows {
+            DispatchQueue.main.async { model.overflowsLine = overflows }
+        }
+    }
+
     final class Coordinator: NSObject, NSTextViewDelegate {
         let model: LauncherModel
         weak var textView: CommandTextView?
@@ -107,6 +135,14 @@ struct CommandField: NSViewRepresentable {
         func textDidChange(_ note: Notification) {
             guard let textView = note.object as? NSTextView else { return }
             MainActor.assumeIsolated { model.setText(textView.string) }
+        }
+
+        /// A space typed at the end of a half-typed project acts like Tab ("adm␣" → "ADMIN ").
+        func textView(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString: String?) -> Bool {
+            guard replacementString == " ", range.length == 0, !textView.hasMarkedText(),
+                  range.location == (textView.string as NSString).length
+            else { return true }
+            return MainActor.assumeIsolated { !model.spaceCompletes() }
         }
 
         func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -132,6 +168,16 @@ struct CommandField: NSViewRepresentable {
                 return true
             }
         }
+    }
+}
+
+/// Scroll view that reports size changes, so overflow is re-checked once the width is known.
+final class CommandScrollView: NSScrollView {
+    var onResize: () -> Void = {}
+    override func setFrameSize(_ newSize: NSSize) {
+        let changed = newSize.width != frame.size.width
+        super.setFrameSize(newSize)
+        if changed { onResize() }
     }
 }
 

@@ -67,11 +67,11 @@ struct LauncherView: View {
     }
 
     private var inputRow: some View {
-        HStack(alignment: model.isMultiline ? .top : .center, spacing: 12) {
+        HStack(alignment: model.usesEditor ? .top : .center, spacing: 12) {
             Image(systemName: modeSymbol)
                 .font(.system(size: 21, weight: .medium))
                 .foregroundStyle(modeTint)
-                .frame(width: 26, height: model.isMultiline ? 52 : nil)
+                .frame(width: 26, height: model.usesEditor ? 52 : nil)
                 .contentTransition(.symbolEffect(.replace.downUp))
                 .animation(.snappy(duration: 0.2), value: modeSymbol)
 
@@ -80,8 +80,8 @@ struct LauncherView: View {
 
             if model.isLoading {
                 ProgressView().controlSize(.small).transition(.opacity)
-                    .frame(height: model.isMultiline ? 52 : nil)
-            } else if !model.ghost.isEmpty && !model.isMultiline {
+                    .frame(height: model.usesEditor ? 52 : nil)
+            } else if !model.ghost.isEmpty && !model.usesEditor {
                 KeyCap("⇥").transition(.opacity)
             }
         }
