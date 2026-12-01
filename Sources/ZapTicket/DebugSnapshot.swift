@@ -21,7 +21,7 @@ enum DebugSnapshot {
         if let j = args.firstIndex(of: "commands-editor"), j + 1 < args.count {
             if AppSettings.shared.baseURLString.isEmpty { AppSettings.shared.baseURLString = "https://example.youtrack.cloud" }
             let view = Form {
-                CustomCommandsSection(initialEditing: .new, initialDraft: .init(keyword: "roku", title: "Roku release dashboard", url: "/dashboard?id=91-7"))
+                CustomCommandsSection(initialEditing: .new, initialDraft: .init(keyword: "grow", title: "Growth dashboard", url: "/dashboard?id=91-7"))
             }.formStyle(.grouped).frame(width: 460, height: 560)
             render(AnyView(view), out: args[i + 1]); exit(0)
         }
@@ -119,8 +119,8 @@ enum DebugSnapshot {
     private static func snapshotLauncher(text: String, out: String) {
         if AppSettings.shared.baseURLString.isEmpty { AppSettings.shared.baseURLString = "https://example.youtrack.cloud" }
         ProjectStore.shared.debugSetProjects([
-            ProjectRef(id: "0-1", shortName: "ROKU", name: "Roku App"),
-            ProjectRef(id: "0-2", shortName: "APPLE", name: "Apple TV"),
+            ProjectRef(id: "0-1", shortName: "IOS", name: "iOS App"),
+            ProjectRef(id: "0-2", shortName: "PAY", name: "Payments"),
         ])
         let model = LauncherModel()
         let presentation = PresentationState()

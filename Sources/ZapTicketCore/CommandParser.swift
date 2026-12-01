@@ -5,15 +5,15 @@ public enum Command: Equatable, Sendable {
     case empty
     /// The user is still typing the first token; suggest projects.
     case completingProject(prefix: String)
-    /// `ROKU-1234`
+    /// `IOS-1234`
     case openIssue(id: String)
     /// `? some text`
     case globalSearch(query: String)
-    /// `ROKU ` with nothing after it.
+    /// `IOS ` with nothing after it.
     case project(ProjectRef)
-    /// `ROKU ? some text`
+    /// `IOS ? some text`
     case projectSearch(ProjectRef, query: String)
-    /// `ROKU Title: Description` (description may be empty)
+    /// `IOS Title: Description` (description may be empty)
     case createIssue(ProjectRef, summary: String, description: String)
     /// First token finished but is not a known project.
     case unknownProject(token: String, rest: String)

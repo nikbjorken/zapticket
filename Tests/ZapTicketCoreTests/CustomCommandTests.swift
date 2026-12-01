@@ -7,7 +7,7 @@ private let dash = CustomCommand(keyword: "dash", title: "Team dashboard", url: 
 private let wiki = CustomCommand(keyword: "wiki", title: "Wiki search", url: "https://wiki.example.com/search?q={query}")
 private let board = CustomCommand(keyword: "board", title: "Sprint board", url: "/agiles/123-4")
 private let commands = [dash, wiki, board]
-private let projects = [ProjectRef(id: "0-1", shortName: "ROKU", name: "Roku App"),
+private let projects = [ProjectRef(id: "0-1", shortName: "IOS", name: "iOS App"),
                         ProjectRef(id: "0-2", shortName: "DASHX", name: "Dashboards")]
 
 @Test func customKeywordParsing() {
@@ -19,15 +19,15 @@ private let projects = [ProjectRef(id: "0-1", shortName: "ROKU", name: "Roku App
     // Partial keyword still completes like a project.
     #expect(CommandParser.parse("da", projects: projects, customCommands: commands) == .completingProject(prefix: "da"))
     // Issue IDs and search keep working.
-    #expect(CommandParser.parse("ROKU-12", projects: projects, customCommands: commands) == .openIssue(id: "ROKU-12"))
+    #expect(CommandParser.parse("IOS-12", projects: projects, customCommands: commands) == .openIssue(id: "IOS-12"))
     #expect(CommandParser.parse("? dash", projects: projects, customCommands: commands) == .globalSearch(query: "dash"))
     // Without custom commands nothing changes.
     #expect(CommandParser.parse("dash", projects: projects) == .completingProject(prefix: "dash"))
 }
 
 @Test func customCommandWinsOverSameNamedProject() {
-    let roku = CustomCommand(keyword: "roku", url: "https://roku.example.com")
-    #expect(CommandParser.parse("ROKU Crash: x", projects: projects, customCommands: [roku]) == .custom(roku, query: "Crash: x"))
+    let ios = CustomCommand(keyword: "ios", url: "https://ios.example.com")
+    #expect(CommandParser.parse("IOS Crash: x", projects: projects, customCommands: [ios]) == .custom(ios, query: "Crash: x"))
 }
 
 @Test func customMatching() {

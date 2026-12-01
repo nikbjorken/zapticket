@@ -215,7 +215,7 @@ final class LauncherModel: ObservableObject {
     }
 
     /// Space typed at the end of a half-typed project or command: complete it like Tab
-    /// ("adm␣" → "ADMIN "). Returns false when there's nothing to complete, so the space is
+    /// ("inf␣" → "INFRA "). Returns false when there's nothing to complete, so the space is
     /// inserted as usual.
     func spaceCompletes() -> Bool {
         guard case .completingProject = command else { return false }

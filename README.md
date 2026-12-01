@@ -12,12 +12,12 @@ ZapTicket lives in the menu bar, keeps your YouTrack projects loaded in the back
 
 | You type | ZapTicket does |
 |---|---|
-| `ap` | Suggests matching projects (`APPLE`). **Tab** or **Enter** completes it. |
-| `ROKU-1234` | Opens that issue. |
-| `ROKU` + Enter | Opens the project page. |
-| `ROKU ? player crash` | Searches inside the project, with results as you type. |
+| `pa` | Suggests matching projects (`PAY`). **Tab** or **Enter** completes it. |
+| `IOS-1234` | Opens that issue. |
+| `IOS` + Enter | Opens the project page. |
+| `IOS ? login crash` | Searches inside the project, with results as you type. |
 | `? login timeout` | Searches all of YouTrack, with results as you type. |
-| `ROKU Crash on start: Happens on 4K models` | Creates an issue — title before the colon, description after — then opens it. |
+| `IOS Crash on start: Happens on iPad only` | Creates an issue — title before the colon, description after — then opens it. |
 | `dash` | Opens one of **your own commands**, e.g. a team dashboard (see below). |
 | `wiki onboarding` | Runs a custom command with text, e.g. a wiki search. |
 

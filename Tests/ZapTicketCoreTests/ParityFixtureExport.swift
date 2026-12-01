@@ -21,15 +21,12 @@ import Foundation
         ProjectRef(id: "0-10", shortName: "DOCS", name: "Developer Docs"),
         ProjectRef(id: "0-11", shortName: "SUP", name: "Customer Support"),
         ProjectRef(id: "0-12", shortName: "GROW", name: "Growth Experiments"),
-        // The originals from CommandParserTests, so those cases are covered too.
-        ProjectRef(id: "1-1", shortName: "ROKU", name: "Roku App"),
-        ProjectRef(id: "1-2", shortName: "APPLE", name: "Apple TV"),
     ]
 
     let inputs = [
         "", "   ", "a", "ap", "AP", "api", "API", "we", "We", "W", "i", "io", "an", "d", "da", "de", "s", "pa",
-        "infra", "ex", "access", "plat", "x", "zz", "r", "R", "roku",
-        "API-1", "api-42", " web-1042 ", "PAY-318", "ROKU-1234", "ROKU-", "A1-2", "1A-2", "API-12a", "-12",
+        "infra", "ex", "access", "plat", "x", "zz", "r", "R", "ios",
+        "API-1", "api-42", " web-1042 ", "PAY-318", "IOS-1234", "IOS-", "A1-2", "1A-2", "API-12a", "-12",
         "?", "? ", "? rate limit", "?rate limit", "?  spaces  ", "? a+b c",
         "API ", "api ", "API  ", "API\n", "API ?", "API ? 429", "api?429", "API?  timeout  ",
         "API Rate limiter returns 500: should be 429", "API Crash: a: b",
@@ -38,7 +35,7 @@ import Foundation
         "PAY Refund rounding:\n\nSteps\n1. Refund 10.005\n2. Boom\n",
         "WEB Fix footer", "WEB :leading colon", "WEB Title:", "WEB Title:   ",
         "XYZ foo", "XYZ", "XYZ ", "xyz? q", "ap foo", "DOCS? sdk", "SUP Customer can't log in: since 09:00",
-        "ROKU Crash on start: Happens on 4K models", "roku ? player",
+        "IOS Crash on start: Happens on iPad only", "ios ? login",
     ]
 
     func encode(_ c: Command) -> [String: Any] {

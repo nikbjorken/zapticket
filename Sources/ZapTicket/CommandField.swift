@@ -137,7 +137,7 @@ struct CommandField: NSViewRepresentable {
             MainActor.assumeIsolated { model.setText(textView.string) }
         }
 
-        /// A space typed at the end of a half-typed project acts like Tab ("adm␣" → "ADMIN ").
+        /// A space typed at the end of a half-typed project acts like Tab ("inf␣" → "INFRA ").
         func textView(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString: String?) -> Bool {
             guard replacementString == " ", range.length == 0, !textView.hasMarkedText(),
                   range.location == (textView.string as NSString).length

@@ -39,11 +39,11 @@
         "AND",
         "API",
         "AUTH",
-        "APPLE",
         "IOS",
         "WEB",
-        "ROKU",
-        "PAY"
+        "PAY",
+        "DATA",
+        "INFRA"
       ],
       "matchToken" : "a"
     },
@@ -58,11 +58,9 @@
       "isIssueID" : false,
       "matches" : [
         "API",
-        "APPLE",
         "AND",
         "IOS",
-        "WEB",
-        "ROKU"
+        "WEB"
       ],
       "matchToken" : "ap"
     },
@@ -77,11 +75,9 @@
       "isIssueID" : false,
       "matches" : [
         "API",
-        "APPLE",
         "AND",
         "IOS",
-        "WEB",
-        "ROKU"
+        "WEB"
       ],
       "matchToken" : "AP"
     },
@@ -377,11 +373,10 @@
         "prefix" : "r",
         "type" : "completingProject"
       },
-      "ghost" : "OKU",
+      "ghost" : "",
       "input" : "r",
       "isIssueID" : false,
       "matches" : [
-        "ROKU",
         "GROW",
         "INFRA",
         "AND",
@@ -397,11 +392,10 @@
         "prefix" : "R",
         "type" : "completingProject"
       },
-      "ghost" : "OKU",
+      "ghost" : "",
       "input" : "R",
       "isIssueID" : false,
       "matches" : [
-        "ROKU",
         "GROW",
         "INFRA",
         "AND",
@@ -412,18 +406,18 @@
       "matchToken" : "R"
     },
     {
-      "collapsed" : "roku",
+      "collapsed" : "ios",
       "command" : {
-        "prefix" : "roku",
+        "prefix" : "ios",
         "type" : "completingProject"
       },
       "ghost" : "",
-      "input" : "roku",
+      "input" : "ios",
       "isIssueID" : false,
       "matches" : [
-        "ROKU"
+        "IOS"
       ],
-      "matchToken" : "roku"
+      "matchToken" : "ios"
     },
     {
       "collapsed" : "API-1",
@@ -482,32 +476,32 @@
       "matchToken" : "PAY-318"
     },
     {
-      "collapsed" : "ROKU-1234",
+      "collapsed" : "IOS-1234",
       "command" : {
-        "id" : "ROKU-1234",
+        "id" : "IOS-1234",
         "type" : "openIssue"
       },
       "ghost" : "",
-      "input" : "ROKU-1234",
+      "input" : "IOS-1234",
       "isIssueID" : true,
       "matches" : [
 
       ],
-      "matchToken" : "ROKU-1234"
+      "matchToken" : "IOS-1234"
     },
     {
-      "collapsed" : "ROKU-",
+      "collapsed" : "IOS-",
       "command" : {
-        "prefix" : "ROKU-",
+        "prefix" : "IOS-",
         "type" : "completingProject"
       },
       "ghost" : "",
-      "input" : "ROKU-",
+      "input" : "IOS-",
       "isIssueID" : false,
       "matches" : [
 
       ],
-      "matchToken" : "ROKU-"
+      "matchToken" : "IOS-"
     },
     {
       "collapsed" : "A1-2",
@@ -1075,11 +1069,9 @@
       "isIssueID" : false,
       "matches" : [
         "API",
-        "APPLE",
         "AND",
         "IOS",
-        "WEB",
-        "ROKU"
+        "WEB"
       ],
       "matchToken" : "ap"
     },
@@ -1115,35 +1107,35 @@
       "matchToken" : "SUP"
     },
     {
-      "collapsed" : "ROKU Crash on start: Happens on 4K models",
+      "collapsed" : "IOS Crash on start: Happens on iPad only",
       "command" : {
-        "description" : "Happens on 4K models",
-        "project" : "ROKU",
+        "description" : "Happens on iPad only",
+        "project" : "IOS",
         "summary" : "Crash on start",
         "type" : "createIssue"
       },
       "ghost" : "",
-      "input" : "ROKU Crash on start: Happens on 4K models",
+      "input" : "IOS Crash on start: Happens on iPad only",
       "isIssueID" : false,
       "matches" : [
-        "ROKU"
+        "IOS"
       ],
-      "matchToken" : "ROKU"
+      "matchToken" : "IOS"
     },
     {
-      "collapsed" : "roku ? player",
+      "collapsed" : "ios ? login",
       "command" : {
-        "project" : "ROKU",
-        "query" : "player",
+        "project" : "IOS",
+        "query" : "login",
         "type" : "projectSearch"
       },
       "ghost" : "",
-      "input" : "roku ? player",
+      "input" : "ios ? login",
       "isIssueID" : false,
       "matches" : [
-        "ROKU"
+        "IOS"
       ],
-      "matchToken" : "roku"
+      "matchToken" : "ios"
     }
   ],
   "generatedBy" : "Tests\/ZapTicketCoreTests\/ParityFixtureExport.swift",
@@ -1207,16 +1199,6 @@
       "id" : "0-12",
       "name" : "Growth Experiments",
       "shortName" : "GROW"
-    },
-    {
-      "id" : "1-1",
-      "name" : "Roku App",
-      "shortName" : "ROKU"
-    },
-    {
-      "id" : "1-2",
-      "name" : "Apple TV",
-      "shortName" : "APPLE"
     }
   ],
   "queries" : [

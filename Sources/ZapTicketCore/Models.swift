@@ -4,7 +4,7 @@ import Foundation
 public struct ProjectRef: Codable, Hashable, Identifiable, Sendable {
     /// Internal YouTrack id (e.g. "0-12"), needed when creating issues.
     public let id: String
-    /// Short name / key (e.g. "ROKU").
+    /// Short name / key (e.g. "IOS").
     public let shortName: String
     public let name: String
 
