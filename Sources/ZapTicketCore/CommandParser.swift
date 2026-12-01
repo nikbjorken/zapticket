@@ -147,6 +147,23 @@ public enum CommandParser {
         return String(command.keyword.dropFirst(typed.count))
     }
 
+    /// "XYZ -" → "XYZ-": a "-" typed straight after a completed project key starts an issue ID
+    /// (XYZ-444), not a new issue, so the spaces between them are dropped. Only applies when the
+    /// "-" is the first thing after the key, and not when a custom command owns that keyword.
+    public static func collapseIssueIDSpace(_ text: String, projects: [ProjectRef],
+                                            customCommands: [CustomCommand] = []) -> String {
+        let leading = text.prefix(while: { $0.isWhitespace })
+        let rest = text.dropFirst(leading.count)
+        guard let end = rest.firstIndex(where: { $0 == " " || $0 == "\t" }) else { return text }
+        let token = String(rest[..<end])
+        guard projects.contains(where: { $0.shortName.caseInsensitiveCompare(token) == .orderedSame }),
+              !customCommands.contains(where: { $0.keyword.caseInsensitiveCompare(token) == .orderedSame })
+        else { return text }
+        let after = rest[end...].drop(while: { $0 == " " || $0 == "\t" })
+        guard after.first == "-" else { return text }
+        return String(leading) + token + String(after)
+    }
+
     /// The remaining characters to show as inline "ghost" completion, if the
     /// project's short name starts with what was typed.
     public static func ghostCompletion(typed: String, project: ProjectRef) -> String {

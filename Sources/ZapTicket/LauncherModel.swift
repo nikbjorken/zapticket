@@ -187,7 +187,9 @@ final class LauncherModel: ObservableObject {
     }
 
     func setText(_ newValue: String) {
-        text = newValue
+        // "XYZ " + "-" means an issue ID (XYZ-444), not a new issue: drop the space.
+        text = CommandParser.collapseIssueIDSpace(newValue, projects: store.projects,
+                                                  customCommands: settings.customCommands)
         recompute()
     }
 
@@ -271,7 +273,15 @@ final class LauncherModel: ObservableObject {
             let commands = CommandParser.matchCustomCommands(prefix, in: customs)
             let matches = CommandParser.matchProjects(prefix, in: store.projects)
             rows = commands.map(LauncherRow.custom) + matches.map(LauncherRow.project)
-            if rows.isEmpty { hint = "No project or command matches “\(prefix)” · ? to search everywhere" }
+            if rows.isEmpty {
+                // "XYZ-" on its way to "XYZ-444": guide rather than report "no match".
+                let key = String(prefix.dropLast())
+                if prefix.hasSuffix("-"), let p = store.projects.first(where: { $0.shortName.caseInsensitiveCompare(key) == .orderedSame }) {
+                    hint = "Type the issue number, like \(p.shortName)-123"
+                } else {
+                    hint = "No project or command matches “\(prefix)” · ? to search everywhere"
+                }
+            }
             updateGhost()
 
         case .unknownProject(let token, _):

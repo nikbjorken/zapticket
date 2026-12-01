@@ -34,6 +34,7 @@ import Foundation
         "API ", "api ", "API  ", "API\n", "API ?", "API ? 429", "api?429", "API?  timeout  ",
         "API Rate limiter returns 500: should be 429", "API Crash: a: b",
         "PAY Refund rounding off by one cent\nSeen in EUR and SEK: twice",
+        "API -", "API -2287", "api  -12", "PAY Fix - bug", "WEB -flag: x", "XYZ -1", "  WEB -9",
         "PAY Refund rounding:\n\nSteps\n1. Refund 10.005\n2. Boom\n",
         "WEB Fix footer", "WEB :leading colon", "WEB Title:", "WEB Title:   ",
         "XYZ foo", "XYZ", "XYZ ", "xyz? q", "ap foo", "DOCS? sdk", "SUP Customer can't log in: since 09:00",
@@ -66,6 +67,7 @@ import Foundation
             "matchToken": token,
             "matches": matches.map(\.shortName),
             "ghost": matches.first.map { CommandParser.ghostCompletion(typed: token, project: $0) } ?? "",
+            "collapsed": CommandParser.collapseIssueIDSpace(input, projects: projects),
         ])
     }
     let queries: [[String: Any]] = [("API", "429"), (nil, "rate limit"), ("PAY", ""), ("WEB", "  safari  ")].map { p, t in

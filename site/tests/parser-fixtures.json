@@ -1,6 +1,7 @@
 {
   "cases" : [
     {
+      "collapsed" : "",
       "command" : {
         "type" : "empty"
       },
@@ -13,6 +14,7 @@
       "matchToken" : ""
     },
     {
+      "collapsed" : "   ",
       "command" : {
         "type" : "empty"
       },
@@ -25,6 +27,7 @@
       "matchToken" : ""
     },
     {
+      "collapsed" : "a",
       "command" : {
         "prefix" : "a",
         "type" : "completingProject"
@@ -45,6 +48,7 @@
       "matchToken" : "a"
     },
     {
+      "collapsed" : "ap",
       "command" : {
         "prefix" : "ap",
         "type" : "completingProject"
@@ -63,6 +67,7 @@
       "matchToken" : "ap"
     },
     {
+      "collapsed" : "AP",
       "command" : {
         "prefix" : "AP",
         "type" : "completingProject"
@@ -81,6 +86,7 @@
       "matchToken" : "AP"
     },
     {
+      "collapsed" : "api",
       "command" : {
         "prefix" : "api",
         "type" : "completingProject"
@@ -94,6 +100,7 @@
       "matchToken" : "api"
     },
     {
+      "collapsed" : "API",
       "command" : {
         "prefix" : "API",
         "type" : "completingProject"
@@ -107,6 +114,7 @@
       "matchToken" : "API"
     },
     {
+      "collapsed" : "we",
       "command" : {
         "prefix" : "we",
         "type" : "completingProject"
@@ -120,6 +128,7 @@
       "matchToken" : "we"
     },
     {
+      "collapsed" : "We",
       "command" : {
         "prefix" : "We",
         "type" : "completingProject"
@@ -133,6 +142,7 @@
       "matchToken" : "We"
     },
     {
+      "collapsed" : "W",
       "command" : {
         "prefix" : "W",
         "type" : "completingProject"
@@ -147,6 +157,7 @@
       "matchToken" : "W"
     },
     {
+      "collapsed" : "i",
       "command" : {
         "prefix" : "i",
         "type" : "completingProject"
@@ -166,6 +177,7 @@
       "matchToken" : "i"
     },
     {
+      "collapsed" : "io",
       "command" : {
         "prefix" : "io",
         "type" : "completingProject"
@@ -179,6 +191,7 @@
       "matchToken" : "io"
     },
     {
+      "collapsed" : "an",
       "command" : {
         "prefix" : "an",
         "type" : "completingProject"
@@ -192,6 +205,7 @@
       "matchToken" : "an"
     },
     {
+      "collapsed" : "d",
       "command" : {
         "prefix" : "d",
         "type" : "completingProject"
@@ -209,6 +223,7 @@
       "matchToken" : "d"
     },
     {
+      "collapsed" : "da",
       "command" : {
         "prefix" : "da",
         "type" : "completingProject"
@@ -222,6 +237,7 @@
       "matchToken" : "da"
     },
     {
+      "collapsed" : "de",
       "command" : {
         "prefix" : "de",
         "type" : "completingProject"
@@ -237,6 +253,7 @@
       "matchToken" : "de"
     },
     {
+      "collapsed" : "s",
       "command" : {
         "prefix" : "s",
         "type" : "completingProject"
@@ -257,6 +274,7 @@
       "matchToken" : "s"
     },
     {
+      "collapsed" : "pa",
       "command" : {
         "prefix" : "pa",
         "type" : "completingProject"
@@ -270,6 +288,7 @@
       "matchToken" : "pa"
     },
     {
+      "collapsed" : "infra",
       "command" : {
         "prefix" : "infra",
         "type" : "completingProject"
@@ -283,6 +302,7 @@
       "matchToken" : "infra"
     },
     {
+      "collapsed" : "ex",
       "command" : {
         "prefix" : "ex",
         "type" : "completingProject"
@@ -296,6 +316,7 @@
       "matchToken" : "ex"
     },
     {
+      "collapsed" : "access",
       "command" : {
         "prefix" : "access",
         "type" : "completingProject"
@@ -309,6 +330,7 @@
       "matchToken" : "access"
     },
     {
+      "collapsed" : "plat",
       "command" : {
         "prefix" : "plat",
         "type" : "completingProject"
@@ -322,6 +344,7 @@
       "matchToken" : "plat"
     },
     {
+      "collapsed" : "x",
       "command" : {
         "prefix" : "x",
         "type" : "completingProject"
@@ -335,6 +358,7 @@
       "matchToken" : "x"
     },
     {
+      "collapsed" : "zz",
       "command" : {
         "prefix" : "zz",
         "type" : "completingProject"
@@ -348,6 +372,7 @@
       "matchToken" : "zz"
     },
     {
+      "collapsed" : "r",
       "command" : {
         "prefix" : "r",
         "type" : "completingProject"
@@ -367,6 +392,7 @@
       "matchToken" : "r"
     },
     {
+      "collapsed" : "R",
       "command" : {
         "prefix" : "R",
         "type" : "completingProject"
@@ -386,6 +412,7 @@
       "matchToken" : "R"
     },
     {
+      "collapsed" : "roku",
       "command" : {
         "prefix" : "roku",
         "type" : "completingProject"
@@ -399,6 +426,7 @@
       "matchToken" : "roku"
     },
     {
+      "collapsed" : "API-1",
       "command" : {
         "id" : "API-1",
         "type" : "openIssue"
@@ -412,6 +440,7 @@
       "matchToken" : "API-1"
     },
     {
+      "collapsed" : "api-42",
       "command" : {
         "id" : "API-42",
         "type" : "openIssue"
@@ -425,6 +454,7 @@
       "matchToken" : "api-42"
     },
     {
+      "collapsed" : " web-1042 ",
       "command" : {
         "id" : "WEB-1042",
         "type" : "openIssue"
@@ -438,6 +468,7 @@
       "matchToken" : "web-1042"
     },
     {
+      "collapsed" : "PAY-318",
       "command" : {
         "id" : "PAY-318",
         "type" : "openIssue"
@@ -451,6 +482,7 @@
       "matchToken" : "PAY-318"
     },
     {
+      "collapsed" : "ROKU-1234",
       "command" : {
         "id" : "ROKU-1234",
         "type" : "openIssue"
@@ -464,6 +496,7 @@
       "matchToken" : "ROKU-1234"
     },
     {
+      "collapsed" : "ROKU-",
       "command" : {
         "prefix" : "ROKU-",
         "type" : "completingProject"
@@ -477,6 +510,7 @@
       "matchToken" : "ROKU-"
     },
     {
+      "collapsed" : "A1-2",
       "command" : {
         "id" : "A1-2",
         "type" : "openIssue"
@@ -490,6 +524,7 @@
       "matchToken" : "A1-2"
     },
     {
+      "collapsed" : "1A-2",
       "command" : {
         "prefix" : "1A-2",
         "type" : "completingProject"
@@ -503,6 +538,7 @@
       "matchToken" : "1A-2"
     },
     {
+      "collapsed" : "API-12a",
       "command" : {
         "prefix" : "API-12a",
         "type" : "completingProject"
@@ -516,6 +552,7 @@
       "matchToken" : "API-12a"
     },
     {
+      "collapsed" : "-12",
       "command" : {
         "prefix" : "-12",
         "type" : "completingProject"
@@ -529,6 +566,7 @@
       "matchToken" : "-12"
     },
     {
+      "collapsed" : "?",
       "command" : {
         "query" : "",
         "type" : "globalSearch"
@@ -542,6 +580,7 @@
       "matchToken" : ""
     },
     {
+      "collapsed" : "? ",
       "command" : {
         "query" : "",
         "type" : "globalSearch"
@@ -555,6 +594,7 @@
       "matchToken" : ""
     },
     {
+      "collapsed" : "? rate limit",
       "command" : {
         "query" : "rate limit",
         "type" : "globalSearch"
@@ -568,6 +608,7 @@
       "matchToken" : ""
     },
     {
+      "collapsed" : "?rate limit",
       "command" : {
         "query" : "rate limit",
         "type" : "globalSearch"
@@ -581,6 +622,7 @@
       "matchToken" : ""
     },
     {
+      "collapsed" : "?  spaces  ",
       "command" : {
         "query" : "spaces",
         "type" : "globalSearch"
@@ -594,6 +636,7 @@
       "matchToken" : ""
     },
     {
+      "collapsed" : "? a+b c",
       "command" : {
         "query" : "a+b c",
         "type" : "globalSearch"
@@ -607,6 +650,7 @@
       "matchToken" : ""
     },
     {
+      "collapsed" : "API ",
       "command" : {
         "project" : "API",
         "type" : "project"
@@ -620,6 +664,7 @@
       "matchToken" : "API"
     },
     {
+      "collapsed" : "api ",
       "command" : {
         "project" : "API",
         "type" : "project"
@@ -633,6 +678,7 @@
       "matchToken" : "api"
     },
     {
+      "collapsed" : "API  ",
       "command" : {
         "project" : "API",
         "type" : "project"
@@ -646,6 +692,7 @@
       "matchToken" : "API"
     },
     {
+      "collapsed" : "API\n",
       "command" : {
         "project" : "API",
         "type" : "project"
@@ -659,6 +706,7 @@
       "matchToken" : "API"
     },
     {
+      "collapsed" : "API ?",
       "command" : {
         "project" : "API",
         "query" : "",
@@ -673,6 +721,7 @@
       "matchToken" : "API"
     },
     {
+      "collapsed" : "API ? 429",
       "command" : {
         "project" : "API",
         "query" : "429",
@@ -687,6 +736,7 @@
       "matchToken" : "API"
     },
     {
+      "collapsed" : "api?429",
       "command" : {
         "project" : "API",
         "query" : "429",
@@ -701,6 +751,7 @@
       "matchToken" : "api"
     },
     {
+      "collapsed" : "API?  timeout  ",
       "command" : {
         "project" : "API",
         "query" : "timeout",
@@ -715,6 +766,7 @@
       "matchToken" : "API"
     },
     {
+      "collapsed" : "API Rate limiter returns 500: should be 429",
       "command" : {
         "description" : "should be 429",
         "project" : "API",
@@ -730,6 +782,7 @@
       "matchToken" : "API"
     },
     {
+      "collapsed" : "API Crash: a: b",
       "command" : {
         "description" : "a: b",
         "project" : "API",
@@ -745,6 +798,7 @@
       "matchToken" : "API"
     },
     {
+      "collapsed" : "PAY Refund rounding off by one cent\nSeen in EUR and SEK: twice",
       "command" : {
         "description" : "Seen in EUR and SEK: twice",
         "project" : "PAY",
@@ -760,6 +814,118 @@
       "matchToken" : "PAY"
     },
     {
+      "collapsed" : "API-",
+      "command" : {
+        "description" : "",
+        "project" : "API",
+        "summary" : "-",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "API -",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "API"
+    },
+    {
+      "collapsed" : "API-2287",
+      "command" : {
+        "description" : "",
+        "project" : "API",
+        "summary" : "-2287",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "API -2287",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "API"
+    },
+    {
+      "collapsed" : "api-12",
+      "command" : {
+        "description" : "",
+        "project" : "API",
+        "summary" : "-12",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "api  -12",
+      "isIssueID" : false,
+      "matches" : [
+        "API"
+      ],
+      "matchToken" : "api"
+    },
+    {
+      "collapsed" : "PAY Fix - bug",
+      "command" : {
+        "description" : "",
+        "project" : "PAY",
+        "summary" : "Fix - bug",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "PAY Fix - bug",
+      "isIssueID" : false,
+      "matches" : [
+        "PAY"
+      ],
+      "matchToken" : "PAY"
+    },
+    {
+      "collapsed" : "WEB-flag: x",
+      "command" : {
+        "description" : "x",
+        "project" : "WEB",
+        "summary" : "-flag",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "WEB -flag: x",
+      "isIssueID" : false,
+      "matches" : [
+        "WEB"
+      ],
+      "matchToken" : "WEB"
+    },
+    {
+      "collapsed" : "XYZ -1",
+      "command" : {
+        "rest" : " -1",
+        "token" : "XYZ",
+        "type" : "unknownProject"
+      },
+      "ghost" : "",
+      "input" : "XYZ -1",
+      "isIssueID" : false,
+      "matches" : [
+
+      ],
+      "matchToken" : "XYZ"
+    },
+    {
+      "collapsed" : "  WEB-9",
+      "command" : {
+        "description" : "",
+        "project" : "WEB",
+        "summary" : "-9",
+        "type" : "createIssue"
+      },
+      "ghost" : "",
+      "input" : "  WEB -9",
+      "isIssueID" : false,
+      "matches" : [
+        "WEB"
+      ],
+      "matchToken" : "WEB"
+    },
+    {
+      "collapsed" : "PAY Refund rounding:\n\nSteps\n1. Refund 10.005\n2. Boom\n",
       "command" : {
         "description" : "Steps\n1. Refund 10.005\n2. Boom",
         "project" : "PAY",
@@ -775,6 +941,7 @@
       "matchToken" : "PAY"
     },
     {
+      "collapsed" : "WEB Fix footer",
       "command" : {
         "description" : "",
         "project" : "WEB",
@@ -790,6 +957,7 @@
       "matchToken" : "WEB"
     },
     {
+      "collapsed" : "WEB :leading colon",
       "command" : {
         "description" : "leading colon",
         "project" : "WEB",
@@ -805,6 +973,7 @@
       "matchToken" : "WEB"
     },
     {
+      "collapsed" : "WEB Title:",
       "command" : {
         "description" : "",
         "project" : "WEB",
@@ -820,6 +989,7 @@
       "matchToken" : "WEB"
     },
     {
+      "collapsed" : "WEB Title:   ",
       "command" : {
         "description" : "",
         "project" : "WEB",
@@ -835,6 +1005,7 @@
       "matchToken" : "WEB"
     },
     {
+      "collapsed" : "XYZ foo",
       "command" : {
         "rest" : " foo",
         "token" : "XYZ",
@@ -849,6 +1020,7 @@
       "matchToken" : "XYZ"
     },
     {
+      "collapsed" : "XYZ",
       "command" : {
         "prefix" : "XYZ",
         "type" : "completingProject"
@@ -862,6 +1034,7 @@
       "matchToken" : "XYZ"
     },
     {
+      "collapsed" : "XYZ ",
       "command" : {
         "rest" : " ",
         "token" : "XYZ",
@@ -876,6 +1049,7 @@
       "matchToken" : "XYZ"
     },
     {
+      "collapsed" : "xyz? q",
       "command" : {
         "rest" : "? q",
         "token" : "xyz",
@@ -890,6 +1064,7 @@
       "matchToken" : "xyz"
     },
     {
+      "collapsed" : "ap foo",
       "command" : {
         "rest" : " foo",
         "token" : "ap",
@@ -909,6 +1084,7 @@
       "matchToken" : "ap"
     },
     {
+      "collapsed" : "DOCS? sdk",
       "command" : {
         "project" : "DOCS",
         "query" : "sdk",
@@ -923,6 +1099,7 @@
       "matchToken" : "DOCS"
     },
     {
+      "collapsed" : "SUP Customer can't log in: since 09:00",
       "command" : {
         "description" : "since 09:00",
         "project" : "SUP",
@@ -938,6 +1115,7 @@
       "matchToken" : "SUP"
     },
     {
+      "collapsed" : "ROKU Crash on start: Happens on 4K models",
       "command" : {
         "description" : "Happens on 4K models",
         "project" : "ROKU",
@@ -953,6 +1131,7 @@
       "matchToken" : "ROKU"
     },
     {
+      "collapsed" : "roku ? player",
       "command" : {
         "project" : "ROKU",
         "query" : "player",

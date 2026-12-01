@@ -35,6 +35,7 @@ for (const c of fx.cases) {
   const matches = ZTParser.matchProjects(c.matchToken, projects);
   expectEq(`matchProjects(${JSON.stringify(c.matchToken)})`, matches.map(p => p.shortName), c.matches);
   expectEq(`ghost(${JSON.stringify(c.matchToken)})`, matches[0] ? ZTParser.ghostCompletion(c.matchToken, matches[0]) : "", c.ghost);
+  if ("collapsed" in c) expectEq(`collapseIssueIDSpace(${name})`, ZTParser.collapseIssueIDSpace(c.input, projects), c.collapsed);
 }
 for (const q of fx.queries) {
   const p = q.project ? projects.find(x => x.shortName === q.project) : null;

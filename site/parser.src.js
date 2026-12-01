@@ -70,6 +70,20 @@ const ZTParser = (() => {
     return project.shortName.slice(typed.length);
   }
 
+  // "XYZ -" → "XYZ-": a "-" right after a completed project key starts an issue ID.
+  function collapseIssueIDSpace(text, projects, customCommands = []) {
+    const leading = text.match(/^\s*/)[0];
+    const rest = text.slice(leading.length);
+    const end = rest.search(/[ \t]/);
+    if (end < 0) return text;
+    const token = rest.slice(0, end), lower = token.toLowerCase();
+    if (!projects.some(p => p.shortName.toLowerCase() === lower)) return text;
+    if (customCommands.some(c => c.keyword.toLowerCase() === lower)) return text;
+    const after = rest.slice(end).replace(/^[ \t]+/, "");
+    if (!after.startsWith("-")) return text;
+    return leading + token + after;
+  }
+
   function youTrackQuery(project, text) {
     text = trimWS(text);
     if (!project) return text;
@@ -77,6 +91,6 @@ const ZTParser = (() => {
     return `project: ${project.shortName} ${text}`;
   }
 
-  return { isIssueID, parse, matchProjects, ghostCompletion, youTrackQuery };
+  return { isIssueID, parse, matchProjects, ghostCompletion, youTrackQuery, collapseIssueIDSpace };
 })();
 /* ZT-PARSER-END */

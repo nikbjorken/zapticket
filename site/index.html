@@ -913,6 +913,20 @@ const ZTParser = (() => {
     return project.shortName.slice(typed.length);
   }
 
+  // "XYZ -" → "XYZ-": a "-" right after a completed project key starts an issue ID.
+  function collapseIssueIDSpace(text, projects, customCommands = []) {
+    const leading = text.match(/^\s*/)[0];
+    const rest = text.slice(leading.length);
+    const end = rest.search(/[ \t]/);
+    if (end < 0) return text;
+    const token = rest.slice(0, end), lower = token.toLowerCase();
+    if (!projects.some(p => p.shortName.toLowerCase() === lower)) return text;
+    if (customCommands.some(c => c.keyword.toLowerCase() === lower)) return text;
+    const after = rest.slice(end).replace(/^[ \t]+/, "");
+    if (!after.startsWith("-")) return text;
+    return leading + token + after;
+  }
+
   function youTrackQuery(project, text) {
     text = trimWS(text);
     if (!project) return text;
@@ -920,7 +934,7 @@ const ZTParser = (() => {
     return `project: ${project.shortName} ${text}`;
   }
 
-  return { isIssueID, parse, matchProjects, ghostCompletion, youTrackQuery };
+  return { isIssueID, parse, matchProjects, ghostCompletion, youTrackQuery, collapseIssueIDSpace };
 })();
 /* ZT-PARSER-END */
 </script>
@@ -1035,7 +1049,7 @@ let searchToken = 0;
 const isMultiline = () => L.text.includes("\n");
 const isCreating = () => L.cmd.type === "createIssue";
 
-function setText(t) { L.text = t; recompute(); render(); }
+function setText(t) { L.text = ZTParser.collapseIssueIDSpace(t, PROJECTS); recompute(); render(); }
 
 function recompute() {
   searchToken++; L.loading = false; L.error = null; L.hint = null; L.ghost = ""; L.sel = 0;
@@ -1046,7 +1060,8 @@ function recompute() {
     case "completingProject": {
       const m = ZTParser.matchProjects(cmd.prefix, PROJECTS);
       L.rows = m.map(p => ({ kind: "project", id: "p:" + p.id, p }));
-      if (!m.length) L.hint = `No project matches “${cmd.prefix}” · ? to search everywhere`;
+      const key = cmd.prefix.endsWith("-") && PROJECTS.find(p => p.shortName.toLowerCase() === cmd.prefix.slice(0, -1).toLowerCase());
+      if (!m.length) L.hint = key ? `Type the issue number, like ${key.shortName}-123` : `No project matches “${cmd.prefix}” · ? to search everywhere`;
       updateGhost(); break;
     }
     case "unknownProject": {

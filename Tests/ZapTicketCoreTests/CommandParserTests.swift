@@ -68,3 +68,21 @@ let all = [roku, apple, web]
     #expect(WebLinks.project(base, project: roku).absoluteString == "https://acme.youtrack.cloud/projects/ROKU")
     #expect(WebLinks.search(base, query: "a+b c").absoluteString == "https://acme.youtrack.cloud/issues?q=a%2Bb%20c")
 }
+
+@Test func dashAfterProjectStartsAnIssueID() {
+    let c = CommandParser.collapseIssueIDSpace
+    #expect(c("ROKU -", all, []) == "ROKU-")                  // Tab-completed "ROKU " then "-"
+    #expect(c("ROKU -444", all, []) == "ROKU-444")            // or pasted
+    #expect(c("ROKU  -4", all, []) == "ROKU-4")               // several spaces
+    #expect(c("roku -12", all, []) == "roku-12")              // any case; parse() uppercases the ID
+    #expect(CommandParser.parse(c("ROKU -444", all, []), projects: all) == .openIssue(id: "ROKU-444"))
+    // Left alone:
+    #expect(c("ROKU Fix - bug", all, []) == "ROKU Fix - bug")  // dash isn't the first thing after the key
+    #expect(c("ROKU -flag: x", all, []) == "ROKU-flag: x")     // still collapses (dash first); parse decides
+    #expect(c("XYZ -1", all, []) == "XYZ -1")                  // not a project
+    #expect(c("ROKU ", all, []) == "ROKU ")
+    #expect(c("ROKU-12", all, []) == "ROKU-12")
+    #expect(c("? ROKU -1", all, []) == "? ROKU -1")
+    let custom = CustomCommand(keyword: "roku", url: "https://example.com/?q={query}")
+    #expect(c("ROKU -x", all, [custom]) == "ROKU -x")         // custom command owns the keyword
+}
