@@ -54,7 +54,8 @@ final class LauncherController: NSObject, NSWindowDelegate {
     private var hideGeneration = 0
     private(set) var isShown = false
 
-    private static let size = NSSize(width: LauncherView.width + 80, height: 600)
+    private static let size = NSSize(width: LauncherView.width + 2 * LauncherView.shadowMargin,
+                                     height: 600 + 2 * LauncherView.shadowMargin)
 
     override init() {
         panel = LauncherPanel(contentRect: NSRect(origin: .zero, size: Self.size))
@@ -77,7 +78,8 @@ final class LauncherController: NSObject, NSWindowDelegate {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         if let vf = screen?.visibleFrame {
-            let top = vf.maxY - vf.height * 0.18
+            // Card top 24pt below the 18% line (as before); the panel extends above it by the shadow margin.
+            let top = vf.maxY - vf.height * 0.18 - 24 + LauncherView.shadowMargin
             panel.setFrame(NSRect(x: vf.midX - Self.size.width / 2, y: top - Self.size.height,
                                   width: Self.size.width, height: Self.size.height), display: false)
         }

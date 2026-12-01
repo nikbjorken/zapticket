@@ -126,7 +126,7 @@ enum DebugSnapshot {
         let presentation = PresentationState()
         presentation.visible = true
         let host = NSHostingView(rootView: LauncherView(model: model, presentation: presentation))
-        host.frame = NSRect(x: 0, y: 0, width: LauncherView.width + 80, height: 560)
+        host.frame = NSRect(x: 0, y: 0, width: LauncherView.width + 2 * LauncherView.shadowMargin, height: 560)
         let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = host
         window.backgroundColor = .windowBackgroundColor

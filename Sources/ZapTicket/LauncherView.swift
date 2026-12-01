@@ -14,6 +14,11 @@ struct LauncherView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     static let width: CGFloat = 680
+    /// Transparent space around the card so its soft shadow isn't cut off by the
+    /// panel's edges (visible on bright backgrounds). Covers the shadow's blur plus offset.
+    static let shadowMargin: CGFloat = 72
+    static let shadowRadius: CGFloat = 28
+    static let shadowOffset: CGFloat = 14
     private let cornerRadius: CGFloat = 22
 
     var body: some View {
@@ -25,7 +30,7 @@ struct LauncherView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.top, 24)
+        .padding(.top, Self.shadowMargin)
         .contentShape(Rectangle())
         .onTapGesture { model.dismiss() }
     }
@@ -46,7 +51,7 @@ struct LauncherView: View {
         }
         .frame(width: Self.width)
         .modifier(GlassCard(cornerRadius: cornerRadius))
-        .shadow(color: .black.opacity(0.28), radius: 28, y: 14)
+        .shadow(color: .black.opacity(0.28), radius: Self.shadowRadius, y: Self.shadowOffset)
         // Shake when a command can't run: 0 → -6 → +5 → 0 pt over 0.22 s, linear,
         // matching bump() on the landing page.
         .keyframeAnimator(initialValue: CGFloat(0), trigger: model.shakeCount) { content, x in
