@@ -106,9 +106,17 @@ scripts/build-app.sh --install  # copy to /Applications and launch
 ### Publishing a release
 
 ```bash
-scripts/publish.sh 1.1                # notes generated from commits
+scripts/publish.sh 1.1                # notes summarised from commits
 scripts/publish.sh 1.1 notes/1.1.md   # or your own release notes
 ```
+
+Every release's notes summarise what changed in that version, for users. Write them in `notes/<version>.md` and pass the file:
+
+- one line on what kind of release it is ("A small fix release.")
+- `## Improved`, `## Fixed` or `## New` sections, each item a bullet starting with a **bold one-line summary**, then what it means in practice
+- from 1.2 on: "Coming from 1.2 or later? This update keeps your Input Monitoring permission."
+
+The script appends the install and update help. Without a notes file it falls back to a `## What's new` list with one bullet per commit since the last release that changed the app (`Sources/` or `Support/`). It shows the notes before asking to continue either way.
 
 It checks that you're on a clean, up-to-date `main`, bumps the version and build number in `Support/Info.plist`, builds the DMG, commits and pushes `Release v1.1`, and creates the GitHub release with these files attached:
 

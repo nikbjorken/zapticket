@@ -2,7 +2,7 @@
 # Publishes a new version to GitHub Releases in one go.
 #
 #   scripts/publish.sh <version> [notes.md]
-#   scripts/publish.sh 1.1                 # release notes generated from commits
+#   scripts/publish.sh 1.1                 # "What's new" summarised from the app's commits
 #   scripts/publish.sh 1.1 notes/1.1.md    # your own release notes
 #
 # Steps: checks → bump version in Support/Info.plist → build the DMG
@@ -39,13 +39,33 @@ git fetch -q origin main
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists"
 gh release view "$TAG" >/dev/null 2>&1 && die "release $TAG already exists on GitHub"
 
+# --- Release notes ---------------------------------------------------------------
+# Without a notes file, summarise the app changes since the last release: one bullet per
+# commit that touched the app's code (website, script and docs commits are left out).
+PREV_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+if [[ -z "$NOTES_FILE" ]]; then
+  mkdir -p build
+  NOTES_FILE="build/release-notes-$VERSION.md"
+  CHANGES="$(git log --reverse --format='- %s' ${PREV_TAG:+"$PREV_TAG"..}HEAD -- Sources Support ':!Support/Info.plist')"
+  {
+    echo "## What's new"
+    echo
+    echo "${CHANGES:-- Maintenance and build improvements.}"
+    if [[ -n "$PREV_TAG" ]]; then
+      echo
+      echo "**Full Changelog**: https://github.com/nikbjorken/zapticket/compare/$PREV_TAG...$TAG"
+    fi
+  } > "$NOTES_FILE"
+fi
+
 CURRENT="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$PLIST")"
 BUILD="$(( $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PLIST") + 1 ))"
 REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 
 echo "About to publish ZapTicket $VERSION (build $BUILD) to $REPO"
 echo "  current version: $CURRENT"
-echo "  notes: ${NOTES_FILE:-generated from commits since the last release}"
+echo "  notes ($NOTES_FILE):"
+sed 's/^/    │ /' "$NOTES_FILE"
 [[ -z "${SIGN_IDENTITY:-}" && -f scripts/signing.local ]] && source scripts/signing.local
 echo "  signing: ${SIGN_IDENTITY:-ad-hoc (no certificate)}"
 read -r -p "Continue? [y/N] " answer
@@ -66,8 +86,7 @@ SHA="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"
 git commit -q -m "Release $TAG" -- "$PLIST"
 git push -q origin main
 
-NOTES_ARGS=(--generate-notes)
-[[ -n "$NOTES_FILE" ]] && NOTES_ARGS=(--notes-file "$NOTES_FILE")
+NOTES_ARGS=(--notes-file "$NOTES_FILE")
 
 gh release create "$TAG" "$DMG" dist/ZapTicket.dmg dist/ZapTicket.app.zip dist/ZapTicket.app.zip.sha256 \
   --target main \
