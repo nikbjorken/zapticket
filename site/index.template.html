@@ -123,10 +123,11 @@ section { position: relative; }
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .ring i { position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; border-radius: 50%;
   background: conic-gradient(transparent 0 55%, #fff6c8 70%, var(--violet) 85%, transparent);
-  transform: translate(-50%, -50%) rotate(200deg); }
-/* Three turns each time the ring scrolls into view (the script adds .inview), and on hover; then it rests. */
-.ringed.inview .ring i { animation: ring 3.2s linear 3; }
-.btn.ringed:hover .ring i { animation: ring 3.2s linear infinite; }
+  opacity: 0; transition: opacity .9s ease; animation: ring 3.2s linear infinite paused; }
+/* The script adds .spinning for three turns when the ring scrolls into view (and while a button is hovered), then
+   .fading: the ring keeps turning while it fades out, and once it's invisible the animation pauses (no work at rest). */
+.ringed.spinning .ring i { opacity: 1; animation-play-state: running; }
+.ringed.fading .ring i { opacity: 0; animation-play-state: running; }
 @keyframes ring { from { transform: translate(-50%, -50%) rotate(200deg); } to { transform: translate(-50%, -50%) rotate(560deg); } }
 .btn-ghost { background: var(--card); border: 1px solid var(--line); color: var(--ink); }
 .btn-sm { --pad: 10px 16px; font-size: 15px; }
@@ -1456,10 +1457,29 @@ else {
 
 /* ───────── Pause endless CSS animations while they're off screen ───────── */
 // Browsers keep running (and repainting) infinite animations that are scrolled out of view.
-// Spinning rings (CSS .ring): they turn a few times whenever they scroll into view.
+// Spinning rings (CSS .ring): three turns whenever they scroll into view, and while a button is hovered;
+// then they fade out while still turning, and stop once invisible.
 (function rings() {
-  const io = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle("inview", e.isIntersecting)));
-  document.querySelectorAll(".js-ring").forEach(el => { el.classList.add("ringed"); el.insertAdjacentHTML("afterbegin", '<span class="ring" aria-hidden="true"><i></i></span>'); io.observe(el); });
+  if (reduceMotion) return;
+  const FADE = 900;   // matches the opacity transition on .ring i
+  const turn = el => parseFloat(getComputedStyle(el.querySelector(".ring i")).animationDuration) * 1000;
+  const spin = (el, ms) => {
+    clearTimeout(el.ringTimer); el.classList.remove("fading"); el.classList.add("spinning");
+    if (ms) el.ringTimer = setTimeout(() => fade(el), ms);
+  };
+  const fade = el => {
+    if (!el.classList.contains("spinning")) return;
+    clearTimeout(el.ringTimer); el.classList.replace("spinning", "fading");
+    el.ringTimer = setTimeout(() => el.classList.remove("fading"), FADE);
+  };
+  const io = new IntersectionObserver(entries => entries.forEach(e => {
+    if (e.isIntersecting) spin(e.target, 3 * turn(e.target) - FADE);
+    else { clearTimeout(e.target.ringTimer); e.target.classList.remove("spinning", "fading"); }
+  }));
+  document.querySelectorAll(".js-ring").forEach(el => {
+    el.classList.add("ringed"); el.insertAdjacentHTML("afterbegin", '<span class="ring" aria-hidden="true"><i></i></span>'); io.observe(el);
+    if (el.matches(".btn")) { el.addEventListener("pointerenter", () => spin(el)); el.addEventListener("pointerleave", () => fade(el)); }
+  });
 })();
 // The ⇧ + ⇧ keys press themselves every 5 s while the box is on screen and the tab is visible.
 (function pressKeys() {
