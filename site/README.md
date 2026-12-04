@@ -73,3 +73,4 @@ gh api repos/oknicedev/zapticket/traffic/views
 - The projects and issues are made up for a generic software company (API, WEB, IOS, PAY, AUTH…). Nothing typed into the demo leaves the browser, and pasted images stay local.
 - The command language is the app's real one, ported and checked against the Swift code. Sizes, timings, wording, hints and key caps are taken from `LauncherView.swift` and `CommandField.swift`.
 - The "browser" window is an illustration, not YouTrack. The page uses no YouTrack logos and says it isn't affiliated with JetBrains.
+
