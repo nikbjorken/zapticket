@@ -469,9 +469,21 @@ section { position: relative; }
 .finale .cta-row { justify-content: center; }
 
 footer { border-top: 1px solid var(--line); padding: 36px 0 50px; font-size: 14px; color: var(--ink-3); }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; }
-footer p { max-width: 640px; }
-footer a { color: var(--ink-2); }
+footer .wrap { display: flex; gap: 28px 56px; align-items: flex-start; }
+footer .foot-text { flex: 1; display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; }
+footer .foot-text p { max-width: 640px; }
+footer .foot-text a { color: var(--ink-2); }
+@media (max-width: 720px) { footer .wrap { flex-direction: column; } }
+
+/* The oknice.dev mark, styled as on oknice.dev. The fonts (SIL Open Font License) are subsets from Google Fonts
+   holding only the letters of "oknice.dev" and "Low drama, high five.", inlined so the page makes no outside requests. */
+@font-face { font-family: "Urbanist OKN"; font-weight: 800; font-display: swap; src: url(data:font/woff2;base64,d09GMgABAAAAAAU8AA8AAAAACaQAAAThAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhwbggYcHgZgP1NUQVREAGQRCAqGHIUdCxwAATYCJAM0BCAFhEwHIBsGCMjEp6dt/2eXSy8mPxojCtBeI8FsBpFK43c38aL7/nA/00VipEXjgAc2o/239Vu3VVxEiJyfHX67iPQq8nvA7gbdRl8wADjwbpZJMSBcSgQpB8Wby3A5ssE0NLb3QkLkAfwVXWaDywZJYKUMCVhIwGRYXIO63Ht4CBKIAfo/3UO30t/oB3QPh6yTBf1tyAjdB7g1VmHoVnqcoa0J0zVelP4PBOf5gFtDt9J72jj0OH0FGwEz8+NYCEAgghgSSCFfC8rXh+zMOhkIwEIIPlExzD4FCADF63EA7ID5S3Ep6FVC/AIVSiZUkne8D3kG7BcoZAcVchkhrFzwDLA/qFqCMNIbHdDGd3fiG6jgE1vOcYRc0swcUXnuLy4JdggDlAVQMCuUsKh0KMllv3HOo1ZNnikLU5VRgqCyLJOyf3arAUYqUJ2qbU2oxIDHI9BlYhBTtL0KuTDABDPs8K0KMvQZmu0EuouupU/Rx+nj9FF6f8/T9V4GDKWIDlBBZS4GWHdEcI9BIOqWwQ2zALJ3CEgfO9vPZQi54ryYi6WEuyAuRsxxQ0uxC7bopSh3XzAouy0cZq6NRCLy20N9vW+FZbcFg7gmFJLfHllSLHDMN5VOZlLt3O2RCHNtGLPU2vbkUKg36slQiP8xkjcVDM4rnhPvtKQQcfHccC+4JYXIqJhdIpxQ6SHcoqLv74bTe9kQrgkGg8PjjIzlFhVjE4q+2zAES9BLl6KLzxyGdFIF6eTnM4OQPDKInzXHb2wY+9sJf2DTnTftu9fW8dUt93yoNy797WyYOH7jhs7EzJpZXu2qr9M4Z/nqrI4klHjXKCFco5xfeXPLgPVL/T336L+0WvVf3nMPXNQ6cHPzKsldDVa+2tfcUu218g28na8lRjTX+ew88i4aQbT/XusX+X8w3PK2em28/6PfSxt1GTX5AwU7L6rR3nDwFdOVr35b2dWfU1TYn6PthPj6HcodSlxY9b9l4Z6hn7EnZXyu/zHU3re8rMwvKeztLSgu7iso6C3JVyJ+hxItV9xU0mZ9x2R6Z8gpC7NOgHIf5UvKBx8dX2NoqHDW81qXob6y2sCrnQ1NWoehFgrD+d/vSD3+2vHX0rDqIrVOp6nQ6dVqvb5Co9chYcuIVt+l0VhUXa2zC6LUJ9sjBnduG34mLnz1u4TO4yuu2BEd904sVcomorVHJQLxP6XlVS889pW37dqno5bPrT3HyZclpc/ezz4l2/MkLT96bu3p9+TLV//pCsEOzArOQEs2Q0smoWUJfCxBgLQiQEwIZNvIh9AyGyDMrH92EeaeHsgpMAgxRiDsz0c+Zc9DjzVEpFzuOUYZaRgk44CGRRQ2aQRQ45WlpFojxMW4SyNCMubVUShFsYcZx5dOUhnmpRop4iBzp7CXAbphhxVTsIFHAB64YLM62GHBLFrg4XotMGEGA59JzYg5eKzhHjjghhp57GFuzMAFExzwwI1cuL4JFuTCDheMyEMXGtGOPrgwPQrPBPdqOaPV+mGAq+3mdtigQgFyUYR8akpgrEEbeHSjc979UbvJG+GFBVNwoU2peuthhwML67Gt9j+pUIh8FKIAKvRiDgaoenHrqF475mHADJephXenYA/cbmrl9F3LGGGqzHgx/TnDOWCeV3PBgIXClfNGwYwPnhDWo0+gEDoAAAA=) format("woff2"); }
+@font-face { font-family: "Atkinson OKN"; font-weight: 400; font-display: swap; src: url(data:font/woff2;base64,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) format("woff2"); }
+.okmark { display: block; flex: none; color: var(--ink); text-decoration: none; }
+.okmark b { display: block; font: 800 clamp(22px, 2.6vw, 34px)/.95 "Urbanist OKN", system-ui, sans-serif; letter-spacing: -.035em; }
+.okmark b span { color: #FF2FB9; }
+.okmark small { display: block; margin-top: .6em; font: 400 14px/1.45 "Atkinson OKN", system-ui, sans-serif; opacity: .8; max-width: 30ch; }
+@media (max-width: 720px) { .okmark small { font-size: 13px; } }
 
 /* ───────────── Install pop-up ───────────── */
 .dl {
@@ -849,8 +861,11 @@ footer a { color: var(--ink-2); }
 
 <footer>
   <div class="wrap">
+    <a class="okmark" href="https://oknice.dev" aria-label="oknice.dev: Low drama, high five."><b>oknice<span>.</span>dev</b><small>Low drama, high five.</small></a>
+    <div class="foot-text">
     <p>© 2026 <a href="https://oknice.dev">OK, Nice!</a> · <a href="https://github.com/oknicedev/zapticket/blob/main/LICENSE">MIT License</a> · Provided “as is”, without warranty of any kind. The demo above is an illustration with made-up projects and issues; nothing you type leaves your browser.</p>
     <p>ZapTicket is an independent project, not affiliated with or endorsed by JetBrains. YouTrack is a trademark of JetBrains s.r.o.</p>
+    </div>
   </div>
 </footer>
 
