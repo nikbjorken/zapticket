@@ -34,7 +34,7 @@ Preview locally: `python3 -m http.server 4173 --directory site`, then open http:
 ## Before you publish
 
 1. **Preview image URL.** The page points social previews at `https://zapticket.oknice.dev/og.jpg` (plus `og:url` and a canonical link). If the address changes, update those tags in `index.template.html` and rebuild.
-2. **Upload** `index.html`, `og.jpg` and `install.sh` to the root of `https://zapticket.oknice.dev/`. Serve `install.sh` as plain text over HTTPS; the one-liner on the page and in the DMG read-me fetches it from there.
+2. **Push to `main`.** Cloudflare Workers Builds deploys the site automatically: it runs `node site/build.mjs` and serves `site/` as static assets (config: `wrangler.jsonc` in the repo root). `site/.assetsignore` keeps everything except `index.html`, `og.jpg` and `install.sh` off the site. The one-liner on the page and in the DMG read-me fetches `install.sh` from there.
    Check it afterwards: `curl -fsSL https://zapticket.oknice.dev/install.sh | head -3` should print the script's first lines.
 3. **Add the page to the README and release notes**, so people coming from GitHub find it.
 
