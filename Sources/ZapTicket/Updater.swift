@@ -28,7 +28,7 @@ final class Updater: ObservableObject {
         // Debug builds can point at a local fake release (file:// URLs) for testing.
         if let s = ProcessInfo.processInfo.environment["ZT_UPDATE_FEED"], let u = URL(string: s) { return u }
         #endif
-        return URL(string: "https://api.github.com/repos/nikbjorken/zapticket/releases/latest")!
+        return URL(string: "https://api.github.com/repos/oknicedev/zapticket/releases/latest")!
     }()
 
     var currentVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }

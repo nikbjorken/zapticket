@@ -56,7 +56,7 @@ If two or more can't answer the first question, the headline needs work, not the
 **Downloads.** GitHub counts every download of each release file:
 
 ```bash
-gh api repos/nikbjorken/zapticket/releases --jq '.[] | .tag_name as $t | .assets[] | "\($t)  \(.name)  \(.download_count)"'
+gh api repos/oknicedev/zapticket/releases --jq '.[] | .tag_name as $t | .assets[] | "\($t)  \(.name)  \(.download_count)"'
 ```
 
 Note the numbers before you share the page, then compare after a week.
@@ -64,8 +64,8 @@ Note the numbers before you share the page, then compare after a week.
 **Where visitors come from.** GitHub keeps 14 days of traffic data for the repo:
 
 ```bash
-gh api repos/nikbjorken/zapticket/traffic/popular/referrers
-gh api repos/nikbjorken/zapticket/traffic/views
+gh api repos/oknicedev/zapticket/traffic/popular/referrers
+gh api repos/oknicedev/zapticket/traffic/views
 ```
 
 ## What the demo is (and isn't)

@@ -15,9 +15,9 @@ import Foundation
 private func release(tag: String, assets: [String] = ["ZapTicket-1.1.dmg", "ZapTicket.dmg", "ZapTicket.app.zip", "ZapTicket.app.zip.sha256"],
                      draft: Bool = false, prerelease: Bool = false) throws -> GitHubRelease {
     let json: [String: Any] = [
-        "tag_name": tag, "html_url": "https://github.com/nikbjorken/zapticket/releases/tag/\(tag)",
+        "tag_name": tag, "html_url": "https://github.com/oknicedev/zapticket/releases/tag/\(tag)",
         "draft": draft, "prerelease": prerelease,
-        "assets": assets.map { ["name": $0, "size": 1234, "browser_download_url": "https://github.com/nikbjorken/zapticket/releases/download/\(tag)/\($0)"] },
+        "assets": assets.map { ["name": $0, "size": 1234, "browser_download_url": "https://github.com/oknicedev/zapticket/releases/download/\(tag)/\($0)"] },
     ]
     return try JSONDecoder().decode(GitHubRelease.self, from: JSONSerialization.data(withJSONObject: json))
 }

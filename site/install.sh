@@ -5,7 +5,7 @@
 #
 # What it does, in order:
 #   1. Downloads ZapTicket.app.zip and its .sha256 from the latest GitHub release
-#      (github.com/nikbjorken/zapticket) over HTTPS.
+#      (github.com/oknicedev/zapticket) over HTTPS.
 #   2. Checks the SHA-256, that the app is ZapTicket (bundle id) and that its code
 #      signature is intact. Stops if anything doesn't match.
 #   3. Quits ZapTicket if it's running, installs the new copy in /Applications
@@ -24,7 +24,7 @@ set -euo pipefail
 # Everything is inside main(), which only runs once the whole script has been
 # downloaded, so a dropped connection can't run half an installer.
 main() {
-  local repo="nikbjorken/zapticket"
+  local repo="oknicedev/zapticket"
   local base="${ZT_INSTALL_BASE:-https://github.com/$repo/releases/latest/download}"
   local bundle_id="app.zapticket.ZapTicket"
   local curl_opts=(--fail --silent --show-error --location --retry 2)

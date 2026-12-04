@@ -11,7 +11,7 @@
 # + .sha256) attached. Running copies of ZapTicket find the zip and update themselves.
 #
 # Download link that always serves the newest version:
-#   https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg
+#   https://github.com/oknicedev/zapticket/releases/latest/download/ZapTicket.dmg
 #
 # Set NOTARY_PROFILE to notarize (see scripts/release.sh).
 set -euo pipefail
@@ -53,7 +53,7 @@ if [[ -z "$NOTES_FILE" ]]; then
     echo "${CHANGES:-- Maintenance and build improvements.}"
     if [[ -n "$PREV_TAG" ]]; then
       echo
-      echo "**Full Changelog**: https://github.com/nikbjorken/zapticket/compare/$PREV_TAG...$TAG"
+      echo "**Full Changelog**: https://github.com/oknicedev/zapticket/compare/$PREV_TAG...$TAG"
     fi
   } > "$NOTES_FILE"
 fi

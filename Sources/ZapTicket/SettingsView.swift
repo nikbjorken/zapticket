@@ -163,7 +163,7 @@ struct SettingsView: View {
 enum AppInfo {
     static let author = "OK, Nice!"
     static let authorURL = URL(string: "https://oknice.dev")!
-    static let repository = URL(string: "https://github.com/nikbjorken/zapticket")!
+    static let repository = URL(string: "https://github.com/oknicedev/zapticket")!
 
     static var versionLine: String {
         let info = Bundle.main.infoDictionary ?? [:]

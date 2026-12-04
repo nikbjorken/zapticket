@@ -26,7 +26,7 @@ enum DebugSnapshot {
             render(AnyView(view), out: args[i + 1]); exit(0)
         }
         if args.contains("update-banner") || args.contains("update-failed") || args.contains("update-current") {
-            let update = AvailableUpdate(version: "1.1", notesURL: URL(string: "https://github.com/nikbjorken/zapticket/releases/tag/v1.1")!,
+            let update = AvailableUpdate(version: "1.1", notesURL: URL(string: "https://github.com/oknicedev/zapticket/releases/tag/v1.1")!,
                                          archiveURL: URL(string: "https://github.com/x")!, checksumURL: nil, archiveSize: nil)
             if args.contains("update-current") {
                 Updater.shared.debugSetAvailable(nil)

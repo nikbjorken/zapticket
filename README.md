@@ -4,7 +4,7 @@
 
 ZapTicket lives in the menu bar, keeps your YouTrack projects loaded in the background, and is built to feel instant: native SwiftUI + AppKit, Liquid Glass on macOS 26, no Electron, no web views.
 
-**[⬇ Download ZapTicket for macOS](https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg)** (always the latest version · [all releases](https://github.com/nikbjorken/zapticket/releases))
+**[⬇ Download ZapTicket for macOS](https://github.com/oknicedev/zapticket/releases/latest/download/ZapTicket.dmg)** (always the latest version · [all releases](https://github.com/oknicedev/zapticket/releases))
 
 ---
 
@@ -44,7 +44,7 @@ curl -fsSL https://zapticket.oknice.dev/install.sh | bash
 
 **Or with the DMG:**
 
-1. [Download **ZapTicket.dmg**](https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg) and drag **ZapTicket** to **Applications**.
+1. [Download **ZapTicket.dmg**](https://github.com/oknicedev/zapticket/releases/latest/download/ZapTicket.dmg) and drag **ZapTicket** to **Applications**.
 2. Open it. Because the build isn't notarized, macOS first says **"ZapTicket.app" Not Opened**. Click **Done**, not "Move to Trash". Then open **System Settings → Privacy & Security**, scroll down to **Security**, click **Open Anyway**, confirm with your password, and click **Open**. You only need to do this once; updates install from inside the app.
 3. Click the ⚡ in the menu bar and fill in:
    - **YouTrack URL**, e.g. `https://yourcompany.youtrack.cloud`
@@ -121,7 +121,7 @@ The script appends the install and update help. Without a notes file it falls ba
 It checks that you're on a clean, up-to-date `main`, bumps the version and build number in `Support/Info.plist`, builds the DMG, commits and pushes `Release v1.1`, and creates the GitHub release with these files attached:
 
 - `ZapTicket-1.1.dmg`, the versioned file
-- `ZapTicket.dmg`, so [`…/releases/latest/download/ZapTicket.dmg`](https://github.com/nikbjorken/zapticket/releases/latest/download/ZapTicket.dmg) always serves the newest version
+- `ZapTicket.dmg`, so [`…/releases/latest/download/ZapTicket.dmg`](https://github.com/oknicedev/zapticket/releases/latest/download/ZapTicket.dmg) always serves the newest version
 - `ZapTicket.app.zip` and `ZapTicket.app.zip.sha256`, which running copies use to update themselves
 
 Release builds are **ad-hoc signed** unless you choose a certificate you own: set `SIGN_IDENTITY`, or put it in `scripts/signing.local` (git-ignored; see `scripts/signing.local.example`).
@@ -157,11 +157,11 @@ scripts/                build, release and artwork scripts
 
 ## History
 
-ZapTicket started as a Jira ticket creator. That version is preserved on the [`archive/jira-version`](https://github.com/nikbjorken/zapticket/tree/archive/jira-version) branch.
+ZapTicket started as a Jira ticket creator. That version is preserved on the [`archive/jira-version`](https://github.com/oknicedev/zapticket/tree/archive/jira-version) branch.
 
 ## Author
 
-Made by [OK, Nice!](https://oknice.dev) · [github.com/nikbjorken/zapticket](https://github.com/nikbjorken/zapticket)
+Made by [OK, Nice!](https://oknice.dev) · [github.com/oknicedev/zapticket](https://github.com/oknicedev/zapticket)
 
 ## License
 
