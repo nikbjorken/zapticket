@@ -87,11 +87,11 @@ That's because this build isn't notarized by Apple. There are two ways to open i
 
    Open Terminal (Applications → Utilities → Terminal), paste this and press Return:
 
-   curl -fsSL https://zapticket.bjorken.email/install.sh | bash
+   curl -fsSL https://zapticket.oknice.dev/install.sh | bash
 
    It downloads ZapTicket from GitHub, checks its checksum, installs it in
    Applications and opens it. No password needed. Read the script first:
-   https://zapticket.bjorken.email/install.sh
+   https://zapticket.oknice.dev/install.sh
 
 
 2. THE SYSTEM SETTINGS WAY
@@ -103,7 +103,7 @@ That's because this build isn't notarized by Apple. There are two ways to open i
 
 
 You only need to do this once. Later versions install from inside the app.
-https://zapticket.bjorken.email
+https://zapticket.oknice.dev
 TXT
 
 # Build the writable image in a neutral temp folder: Finder's background-image

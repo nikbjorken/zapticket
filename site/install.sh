@@ -1,7 +1,7 @@
 #!/bin/bash
-# ZapTicket installer: https://zapticket.bjorken.email
+# ZapTicket installer: https://zapticket.oknice.dev
 #
-#   curl -fsSL https://zapticket.bjorken.email/install.sh | bash
+#   curl -fsSL https://zapticket.oknice.dev/install.sh | bash
 #
 # What it does, in order:
 #   1. Downloads ZapTicket.app.zip and its .sha256 from the latest GitHub release

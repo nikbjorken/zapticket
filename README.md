@@ -39,7 +39,7 @@ In create mode the input grows into a small editor:
 **Quickest:** paste this into Terminal. It downloads the latest release from GitHub, verifies its checksum, app ID and signature, installs it in Applications and opens it, with no macOS security dialog and no password ([read the script](site/install.sh)):
 
 ```bash
-curl -fsSL https://zapticket.bjorken.email/install.sh | bash
+curl -fsSL https://zapticket.oknice.dev/install.sh | bash
 ```
 
 **Or with the DMG:**
@@ -161,11 +161,11 @@ ZapTicket started as a Jira ticket creator. That version is preserved on the [`a
 
 ## Author
 
-Made by Niklas Bjorken · [github.com/nikbjorken/zapticket](https://github.com/nikbjorken/zapticket)
+Made by [OK, Nice!](https://oknice.dev) · [github.com/nikbjorken/zapticket](https://github.com/nikbjorken/zapticket)
 
 ## License
 
-© 2026 Niklas Bjorken. ZapTicket is released under the [MIT License](LICENSE).
+© 2026 [OK, Nice!](https://oknice.dev) · ZapTicket is released under the [MIT License](LICENSE).
 
 You're free to use, copy, modify, and distribute it, including commercially, as long as the copyright notice and license text are kept with copies or substantial portions of the software.
 

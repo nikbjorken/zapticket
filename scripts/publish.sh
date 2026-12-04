@@ -100,10 +100,10 @@ gh release edit "$TAG" --notes "$BODY
 ---
 **Already using ZapTicket?** Click the ⚡ in your menu bar: a red dot means this update is waiting. Click **Install & Restart** in Settings.
 
-**New install, quickest:** paste this into Terminal. It verifies the download and avoids the macOS security dialog ([read the script](https://zapticket.bjorken.email/install.sh)):
+**New install, quickest:** paste this into Terminal. It verifies the download and avoids the macOS security dialog ([read the script](https://zapticket.oknice.dev/install.sh)):
 
 \`\`\`bash
-curl -fsSL https://zapticket.bjorken.email/install.sh | bash
+curl -fsSL https://zapticket.oknice.dev/install.sh | bash
 \`\`\`
 
 **New install, with the DMG:** download **ZapTicket.dmg** and drag ZapTicket to Applications. This build isn't notarized, so macOS first says **\"ZapTicket.app\" Not Opened**: click **Done**, then **System Settings → Privacy & Security → Open Anyway**, confirm, and click **Open**. Only needed once.

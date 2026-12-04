@@ -85,7 +85,17 @@ struct SettingsView: View {
                     Text("ZapTicket").font(.system(size: 14, weight: .semibold))
                     Text(AppInfo.versionLine).font(.callout).foregroundStyle(.secondary)
                 }
-                LabeledContent("Author", value: AppInfo.author)
+                LabeledContent("Author") {
+                    Button {
+                        Browser.open(AppInfo.authorURL)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(AppInfo.author)
+                            Image(systemName: "arrow.up.right.square")
+                        }
+                    }
+                    .buttonStyle(.link)
+                }
                 UpdateStatusRow()
                 LabeledContent("Website") {
                     Button {
@@ -151,7 +161,8 @@ struct SettingsView: View {
 }
 
 enum AppInfo {
-    static let author = "Niklas Bjorken"
+    static let author = "OK, Nice!"
+    static let authorURL = URL(string: "https://oknice.dev")!
     static let repository = URL(string: "https://github.com/nikbjorken/zapticket")!
 
     static var versionLine: String {
