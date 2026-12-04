@@ -115,7 +115,7 @@ section { position: relative; }
   background: conic-gradient(from 200deg, transparent 0 55%, #fff6c8 70%, var(--violet) 85%, transparent);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
 }
-/* Spinning rings: the script adds <span class="ring"><i></i></span> to .js-ring elements (not the always-visible nav button).
+/* Spinning rings: the script adds <span class="ring"><i></i></span> to .js-ring elements.
    The ring is a fixed mask; inside it a square conic gradient rotates. A rotating transform runs on the GPU,
    whereas animating the gradient's angle would restyle and repaint on the main thread every frame. */
 .ringed::before { display: none; }
@@ -592,7 +592,7 @@ footer .foot-text a { color: var(--ink-2); }
       <a href="#tricks">Tricks</a><a href="#versus">Why</a><a href="#install">Install</a>
       <a href="https://github.com/oknicedev/zapticket">GitHub</a>
     </nav>
-    <a class="btn btn-primary btn-sm js-dl" href="#"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download</a>
+    <a class="btn btn-primary btn-sm js-dl js-ring" href="#"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download</a>
   </div>
 </header>
 
